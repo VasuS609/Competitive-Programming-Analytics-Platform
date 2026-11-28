@@ -20,13 +20,19 @@ function codeforcesJourney(submissions, firstSolves) {
     .sort((a, b) => a.creationTimeSeconds - b.creationTimeSeconds || a.id - b.id);
   if (earliest && earliest !== solves[0]) {
     events.push(milestone("submission", safeDay(earliest.creationTimeSeconds), "First submission",
-      earliest.problem?.name || "Your earliest recorded Codeforces attempt."));
+      earliest.problem?.name
+        ? `You sent in a solution to “${earliest.problem.name}”. This is the earliest attempt in your Codeforces history.`
+        : "This is the earliest attempt in your Codeforces history. Every accepted solution starts with someone hitting Submit."));
   }
   solves.forEach((row, i) => {
     const n = i + 1;
-    if (landmark(n)) events.push(milestone("solve-" + n, safeDay(row.creationTimeSeconds),
-      n === 1 ? "First accepted solution" : n + " problems solved",
-      "Accepted on " + (row.problem.name || "Codeforces") + "."));
+    if (!landmark(n)) return;
+    const problem = row.problem.name ? `“${row.problem.name}”` : "this problem";
+    const detail = n === 1
+      ? `Codeforces accepted your solution to ${problem}. Two letters, one very satisfying verdict: OK.`
+      : `Solving ${problem} brought your total to ${n} distinct Codeforces problems. Each problem counts once, however many attempts it took.`;
+    events.push(milestone("solve-" + n, safeDay(row.creationTimeSeconds),
+      n === 1 ? "First accepted solution" : n + " problems solved", detail));
   });
   return events;
 }
@@ -47,16 +53,16 @@ function leetcodeJourney(recent, calendar, contests) {
   [...dates].sort().forEach((date, i) => {
     const n = i + 1;
     if (landmark(n)) events.push(milestone("day-" + n, date,
-      n === 1 ? "First visible practice day" : n + " practice days seen",
-      n === 1 ? "The earliest submission day in the available LeetCode history." :
-        "You practiced on " + n + " distinct dates in the available LeetCode history."));
+      n === 1 ? "Earliest practice on record" : n + " days of practice",
+      n === 1 ? "This is the earliest day with a submission in the LeetCode history we can see. Your practice may go back even further." :
+        `By this date, your available LeetCode history shows practice on ${n} different days. Coming back counts, even when there's a gap between sessions.`));
   });
   if (contests.length) {
-    events.push(milestone("contest", contests[0].date, "First recorded rated contest",
-      "You finished with a LeetCode rating of " + Math.round(contests[0].rating) + "."));
+    events.push(milestone("contest", contests[0].date, "First rated contest on record",
+      `You finished the earliest contest in your LeetCode rating history with a rating of ${Math.round(contests[0].rating)}. This is where your rating chart begins.`));
     const peak = contests.reduce((best, row) => row.rating > best.rating ? row : best);
     if (peak !== contests[0]) events.push(milestone("peak", peak.date, "Personal rating high",
-      "Your highest recorded LeetCode rating: " + Math.round(peak.rating) + "."));
+      `After this contest, your LeetCode rating reached ${Math.round(peak.rating)}. That’s the highest rating in the contest history on this profile.`));
   }
   return events;
 }
@@ -64,13 +70,14 @@ function leetcodeJourney(recent, calendar, contests) {
 function githubJourney(profile, repos, complete, oldest) {
   const events = [];
   const joined = toUTCDateString(profile.created_at);
-  if (joined) events.push(milestone("joined", joined, "Joined GitHub", "Your GitHub account was created."));
+  if (joined) events.push(milestone("joined", joined, "Joined GitHub",
+    "This is the day you opened your GitHub account. Your projects had a place to live, even the ones called test."));
   const ordered = repos.filter(r => toUTCDateString(r.created_at))
     .slice().sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
   const first = complete ? ordered[0] : oldest;
   const firstDate = toUTCDateString(first?.created_at);
   if (firstDate) events.push(milestone("repo-first", firstDate, "Oldest public repository",
-    (first.full_name || first.name) + " is the earliest-created repository currently public on your profile."));
+    `Of the repositories public on your profile today, “${first.full_name || first.name}” goes back the furthest. It was created on this date.`));
   const years = new Set(firstDate ? [firstDate.slice(0, 4)] : []);
   ordered.forEach((repo, i) => {
     if (repo.id === first?.id) return;
@@ -81,7 +88,9 @@ function githubJourney(profile, repos, complete, oldest) {
     if (numbered || !years.has(year)) {
       events.push(milestone("repo-" + repo.id, date,
         numbered ? n + " public repositories" : "A new project in " + year,
-        (repo.full_name || repo.name) + " was created on this day."));
+        numbered
+          ? `Line up your current public repositories by creation date and “${repo.full_name || repo.name}” comes in at number ${n}.`
+          : `“${repo.full_name || repo.name}” was created in ${year}. It's one of the projects from that year still visible on your public profile.`));
     }
     years.add(year);
   });

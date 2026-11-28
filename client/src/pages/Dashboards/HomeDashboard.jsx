@@ -169,13 +169,22 @@ function HomeDashboard({ handles }) {
         <section className="content-panel">
           <div className="panel-heading">
             <h3>Current ratings</h3>
-            <span>Live data</span>
           </div>
+
           {statsByPlatform.filter(({ id }) => id !== "github").map((item) => (
            
             <div className="rating-row" key={item.id}>
+
               <span>{SUPPORTED_PLATFORMS.find(({ id }) => id === item.id)?.label}</span>
-              <strong>{item.loading ? "..." : item.data?.rating ?? item.data?.currentRating ?? "Unavailable"}</strong>
+              
+                <strong>
+                  {item.loading
+                    ? "..."
+                    : (item.data?.rating ?? item.data?.currentRating) != null
+                    ? Math.round(item.data?.rating ?? item.data?.currentRating)
+                    : "Unavailable"}
+              </strong>
+
             </div>
 
           ))}

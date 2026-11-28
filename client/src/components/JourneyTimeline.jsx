@@ -3,7 +3,7 @@ import { SUPPORTED_PLATFORMS } from "../config/platforms";
 import "./journeyTimeline.css";
 
 const labels = Object.fromEntries(SUPPORTED_PLATFORMS.map(p => [p.id, p.label]));
-const dateFormat = new Intl.DateTimeFormat("en", {
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
 
@@ -17,10 +17,11 @@ export default function JourneyTimeline({ profiles }) {
   const detail = useId();
   const [columns, setColumns] = useState(2);
   const [selection, setSelection] = useState(null);
+
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
-      setColumns(width >= 790 ? 4 : width >= 520 ? 3 : 2);
+      setColumns(width >= 1040 ? 4 : width >= 510 ? 3 : 2);
     });
     observer.observe(container.current);
     return () => observer.disconnect();
@@ -29,23 +30,23 @@ export default function JourneyTimeline({ profiles }) {
   const events = profiles.flatMap(({ id, data }) => (data?.journey || []).map(event => ({
     ...event, key: JSON.stringify([id, data.handle, event.id]), source: labels[id],
   }))).sort((a, b) => a.date.localeCompare(b.date));
-  const active = events.find(event => event.key === selection) || events[0];
+  const index = Math.max(0, events.findIndex(event => event.key === selection));
+  const active = events[index];
+
   const pending = profiles.filter(p => p.loading).map(p => labels[p.id]);
   const missing = profiles.filter(p => p.error).map(p => labels[p.id]);
   const rows = [];
   for (let i = 0; i < events.length; i += columns) rows.push(events.slice(i, i + columns));
 
-  return <section ref={container} className="content-panel journey" aria-labelledby={heading}>
+  return <section ref={container} className="journey" aria-labelledby={heading}>
     <header className="journey-head">
-      <div><h2 id={heading}>Your coding journey</h2>
-        {events.length > 0 && <p>From {formatDate(events[0].date)} · {events.length} {events.length === 1 ? "milestone" : "milestones"}</p>}
-      </div>
-      {events.length > 0 && <span className="journey-range">{[...new Set(events.map(event => event.source))].join(" · ")}</span>}
+      <h2 id={heading}>Your coding journey</h2>
+      {active && <p>Start at the top left and follow the gold dots. Select a milestone to read the story behind it.</p>}
     </header>
     {pending.length > 0 && <p role="status">Loading history from {pending.join(", ")}…</p>}
     {missing.length > 0 && <p role="status">History unavailable for {missing.join(", ")}.</p>}
-    {!events.length && !pending.length && <p>No dated milestones are available from these profiles yet.</p>}
-    {active && <>
+    {!active && !pending.length && <p>No dated milestones are available from these profiles yet.</p>}
+    {active && <div className="journey-body">
       <div className="journey-map" style={{ "--columns": columns }}>
         {rows.map((row, i) => <div key={i} className={"journey-row" + (i % 2 ? " backwards" : "")}
           style={{ "--used": row.length }}>
@@ -54,15 +55,26 @@ export default function JourneyTimeline({ profiles }) {
             aria-label={formatDate(event.date) + ", " + event.source + ", " + event.title}
             onClick={() => setSelection(event.key)}>
             <time dateTime={event.date}>{formatDate(event.date)}</time>
-            <span className={"journey-dot" + (i === 0 && j === 0 ? " origin" : "")} />
+            <span aria-hidden="true" className={"journey-dot" + (i === 0 && j === 0 ? " origin" : "")} />
             <span className="journey-label">{event.title}</span>
+            <span className="journey-source">{event.source}</span>
           </button>)}
         </div>)}
       </div>
-      <div id={detail} className="journey-memory" aria-live="polite">
-        <span>{active === events[0] ? "First recorded step · " : ""}{active.source} · {formatDate(active.date)}</span>
-        <strong>{active.title}</strong><p>{active.detail}</p>
+      <div className="journey-memory">
+        <div className="journey-story" id={detail} aria-live="polite" aria-atomic="true">
+          <div className="journey-byline">{active.source} <span>·</span> {formatDate(active.date)}</div>
+          <h3>{active.title}</h3>
+          <p>{active.detail}</p>
+        </div>
+        {events.length > 1 && <div className="journey-pager">
+          <span>Milestone {index + 1} of {events.length}</span>
+          <button type="button" aria-label="Previous milestone" aria-controls={detail}
+            disabled={index === 0} onClick={() => setSelection(events[index - 1].key)}>←</button>
+          <button type="button" aria-label="Next milestone" aria-controls={detail}
+            disabled={index === events.length - 1} onClick={() => setSelection(events[index + 1].key)}>→</button>
+        </div>}
       </div>
-    </>}
+    </div>}
   </section>;
 }

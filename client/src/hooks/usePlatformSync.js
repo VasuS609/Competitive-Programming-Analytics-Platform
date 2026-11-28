@@ -20,7 +20,7 @@ export function usePlatformSync(platform, handle) {
       invalidateCachedRequestsByPrefix(`${platform}:${normalizedHandle}:`);
 
       window.dispatchEvent(new CustomEvent("platform-sync", {
-        detail: { platform, handle: normalizedHandle },
+        detail: { platform, handle: normalizedHandle, data },
       }));
 
       setState({ data, error: null, loading: false });
