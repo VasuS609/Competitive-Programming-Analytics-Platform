@@ -3,6 +3,8 @@ const { LeetCode } = require("leetcode-query");
 const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
 const { getLastNDates, safeDay } = require("../../utils/dates");
 
+const { leetcodeJourney } = require("../journey");
+
 let _lc;
 function getLCClient() {
     if (!_lc) _lc = new LeetCode();
@@ -10,8 +12,10 @@ function getLCClient() {
 } 
 const { handleKey } = require("../../utils/helpers");
 const statsCache = createTtlCache();
+const problemDifficultyCache = new Map();
 
 const RECENT_AC_QUERY = `query recentAcSubmissions($username: String!, $limit: Int!) {
+
   recentAcSubmissionList(username: $username, limit: $limit) {
     id
     title
@@ -44,6 +48,45 @@ async function fetchContestInfo(handle) {
     }
 }
 
+async function fetchProblemDifficulties(slugs) {
+    const uncachedSlugs = [...new Set(slugs)].filter(
+        (slug) => slug && !problemDifficultyCache.has(slug),
+    );
+
+    for (let offset = 0; offset < uncachedSlugs.length; offset += 10) {
+        const batch = uncachedSlugs.slice(offset, offset + 10);
+        const variables = {};
+        const variableDefinitions = batch.map((slug, index) => {
+            variables[`slug${index}`] = slug;
+            return `$slug${index}: String!`;
+        });
+        const questions = batch.map(
+            (_, index) => `problem${index}: question(titleSlug: $slug${index}) { difficulty }`,
+        );
+
+        try {
+            const response = await getLCClient().graphql({
+                query: `query problemDifficulties(${variableDefinitions.join(", ")}) { ${questions.join(" ")} }`,
+                variables,
+            });
+
+            batch.forEach((slug, index) => {
+                const difficulty = response?.data?.[`problem${index}`]?.difficulty;
+                problemDifficultyCache.set(
+                    slug,
+                    ["Easy", "Medium", "Hard"].includes(difficulty) ? difficulty : null,
+                );
+            });
+        } catch (error) {
+            console.warn("leetcode problem difficulty lookup unavailable:", error.message);
+        }
+    }
+
+    return new Map(
+        slugs.map((slug) => [slug, problemDifficultyCache.get(slug) ?? null]),
+    );
+}
+
 
 async function fetchRecentAccepted(handle, fallbackSubmissions) {
     let accepted = [];
@@ -73,7 +116,13 @@ async function fetchRecentAccepted(handle, fallbackSubmissions) {
             });
         }
     });
-    return [...unique.values()];
+    const problems = [...unique.values()];
+    const difficulties = await fetchProblemDifficulties(problems.map(({ id }) => id));
+
+    return problems.map((problem) => ({
+        ...problem,
+        difficulty: difficulties.get(problem.id),
+    }));
 }
 
 async function getCompleteUserData(handle) {
@@ -104,6 +153,7 @@ async function getCompleteUserData(handle) {
     
     const totalSolved = find("All") || easySolved + mediumSolved + hardSolved;
 
+    const ratingHistory = normalizeRatingHistory(contestInfo?.userContestRankingHistory);
     const recentProblems = await fetchRecentAccepted(handle, recentSubmissionList);
     await syncSolvedProblems("leetcode", handle, recentProblems);
 
@@ -119,7 +169,8 @@ async function getCompleteUserData(handle) {
         contestGlobalRank: contestRanking?.globalRanking || null,
         rating,
         currentRating: rating,
-        ratingHistory: normalizeRatingHistory(contestInfo?.userContestRankingHistory),
+        ratingHistory,
+        journey: leetcodeJourney(recentSubmissionList, matchedUser.submissionCalendar, ratingHistory),
         submissionCalendar: matchedUser.submissionCalendar || "{}",
         problems: getSolvedProblems("leetcode", handle),
         recentSubmissions: recentSubmissionList || [],

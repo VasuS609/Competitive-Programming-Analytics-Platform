@@ -366,3 +366,32 @@ test("LeetCode calendar returns exactly the selected UTC days", async (t) => {
   const accepted = await getLCAcceptedSubmissions("MockLCUser", 7);
   assert.equal(accepted[0].time, `${dates[0]}T00:00:00.000Z`);
 });
+
+test("LeetCode solved problems include their difficulty", async (t) => {
+  const { Credential, LeetCode } = require("leetcode-query");
+  t.mock.method(Credential.prototype, "init", async () => {});
+  t.mock.method(LeetCode.prototype, "user", async () => ({
+    matchedUser: {
+      submitStats: { acSubmissionNum: [{ difficulty: "Easy", count: 1 }] },
+      profile: {},
+    },
+    recentSubmissionList: [],
+  }));
+  t.mock.method(LeetCode.prototype, "user_contest_info", async () => null);
+  t.mock.method(LeetCode.prototype, "graphql", async ({ query }) => {
+    if (query.includes("recentAcSubmissionList")) {
+      return {
+        data: {
+          recentAcSubmissionList: [{ title: "Two Sum", titleSlug: "mock-two-sum-difficulty" }],
+        },
+      };
+    }
+
+    return { data: { problem0: { difficulty: "Easy" } } };
+  });
+
+  const { getLCStats } = require("../services/leetcode/lcService");
+  const stats = await getLCStats("MockLCProblemDifficulty");
+
+  assert.equal(stats.problems[0].difficulty, "Easy");
+});

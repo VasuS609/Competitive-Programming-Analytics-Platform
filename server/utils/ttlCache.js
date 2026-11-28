@@ -4,20 +4,25 @@ function createTtlCache({ ttlMs = 10 * 60 * 1000, maxEntries = 100 } = {}) {
 
   async function get(key, load, { forceRefresh = false } = {}) {
 
-    if (pending.has(key)) return pending.get(key);
+    if (pending.has(key) && !forceRefresh) return pending.get(key);
 
     const previous = values.get(key);
 
     if (!forceRefresh && previous?.expiresAt > Date.now()) return previous.value;
 
-    const request = Promise.resolve().then(load).then((value) => {
+    let request;
+    request = Promise.resolve().then(load).then((value) => {
 
-      values.delete(key);
-      values.set(key, { value, expiresAt: Date.now() + ttlMs });
-      if (values.size > maxEntries) values.delete(values.keys().next().value);
+      if (pending.get(key) === request) {
+        values.delete(key);
+        values.set(key, { value, expiresAt: Date.now() + ttlMs });
+        if (values.size > maxEntries) values.delete(values.keys().next().value);
+      }
       return value;
 
-    }).finally(() => pending.delete(key));
+    }).finally(() => {
+      if (pending.get(key) === request) pending.delete(key);
+    });
 
     pending.set(key, request);
     

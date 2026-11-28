@@ -47,6 +47,7 @@ function syncSolvedProblems(platform, handle, problems){
       id,
       name: String(problem.name),
       url: problem.url || null,
+      difficulty: problem.difficulty || old?.difficulty || null,
       rating: toRating(problem.rating),
       tags: Array.isArray(problem.tags) ? [...problem.tags] : [],
       firstSeenAt: old ? old.firstSeenAt : now

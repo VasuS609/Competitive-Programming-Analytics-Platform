@@ -5,6 +5,8 @@ const { safeDay } = require("../../utils/dates");
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
 
+const { codeforcesJourney } = require("../journey");
+
 const statsCache = createTtlCache();
 
 function validateCFResponse(body) {
@@ -98,6 +100,7 @@ async function fetchFromCF(handle, opts = {}) {
     problems: await getSolvedProblems("codeforces", handle),
     solveActivity: buildSolveActivity(firstSolves),
     weakTopics: analyzeWeakTopics(submissions),
+    journey: codeforcesJourney(submissions, firstSolves),
   };
 }
 

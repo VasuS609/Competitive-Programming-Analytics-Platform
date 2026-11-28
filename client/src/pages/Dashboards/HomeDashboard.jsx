@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Legend, Radar, RadarChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useStats from "../../hooks/useStats";
 import useHeatmap from "../../hooks/useHeatmap";
+import JourneyTimeline from "../../components/JourneyTimeline";
 import ActivityHeatmap from "../../components/ActivityHeatmap";
 import { useTotalAccepted } from "../../hooks/useTotalAccepted";
 import { useProfile } from "../../context/useProfile";
@@ -185,6 +186,7 @@ function HomeDashboard({ handles }) {
         
       </div>
 
+      <JourneyTimeline profiles={statsByPlatform} />
     </section>
   )
 }

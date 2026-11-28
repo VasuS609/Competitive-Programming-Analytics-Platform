@@ -12,8 +12,11 @@ function ProblemTable({ platform, problems, totalSolved, heading = "Solved probl
     return <section className="table-panel">
 
         <div className="table-heading">
+
             <h3>{heading}</h3>
+
             <label>Rows 
+
                 <select value={pageSize} onChange={(event) =>
                 
                     { setPageSize(Number(event.target.value)); setPage(1); }}>
@@ -27,7 +30,7 @@ function ProblemTable({ platform, problems, totalSolved, heading = "Solved probl
         {platform === "leetcode" && (
 
             <p className="muted coverage-note">
-                Showing {problems.length} of {totalSolved ?? problems.length} solved. Recent solves are cached in memory.
+                Showing {problems.length} of {totalSolved ?? problems.length} solved.
             </p>
 
         )}
@@ -36,18 +39,27 @@ function ProblemTable({ platform, problems, totalSolved, heading = "Solved probl
             <div className="problem-list">{visibleProblems.map((problem, index) => {
                 
                 const problemName = problem.url ? (
+
                     <a href={problem.url} target="_blank" rel="noopener noreferrer">
                         {problem.name}
                     </a>
+
                 ) : <span>{problem.name}</span>;
 
                 return (
+
                     <div className="problem-row" key={`${platform}-${problem.id}-${problem.index || index}`}>
+
                         {problemName}
-                        <small>
+
+                        <small>                 
+
                             {platform === "github"
-                                ? `${problem.language || "Unknown"} · ${problem.stars || 0} stars`
-                                : `${problem.difficulty || problem.level || problem.rating || "Unrated"}${problem.tags?.length ? ` · ${problem.tags.join(", ")}` : ""}`}
+                                ? `${problem.stars || 0} stars`
+
+                                : `${problem.difficulty || problem.level || problem.rating || "Unrated"}
+
+                                ${problem.tags?.length ? ` · ${problem.tags.join(", ")}` : ""}`}
                         </small>
                     </div>
                 );
@@ -55,11 +67,15 @@ function ProblemTable({ platform, problems, totalSolved, heading = "Solved probl
             </div>
 
             <div className="pagination">
-                <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+
+                <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+                    Previous</button>
+
                 <span>Page {currentPage} of {pageCount}</span>
+                
                 <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
             </div>
-            
+
         </>}
     </section>;
 }

@@ -30,16 +30,20 @@ async function codeforcesCounts(handle) {
 }
 
 async function leetcodeCounts(handle) {
+
   const { getLCStats } = require("./leetcode/lcService");
   const { submissionCalendar } = await getLCStats(handle);
   const { countLeetcodeSubmissions } = require("./leetcode/lcSubmissionsCalendar");
   return countLeetcodeSubmissions(submissionCalendar);
+
 }
 
 const defaultFetchers = {
+
   codeforces: (handle, range) => codeforcesCounts(handle, range),
   leetcode: (handle, range) => leetcodeCounts(handle, range),
   github: (handle) => require("./github/githubService").getGithubDailyPushes(handle),
+  
 };
 
 function pad(value) { return String(value).padStart(2, "0"); }

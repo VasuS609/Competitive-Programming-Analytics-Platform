@@ -1,6 +1,8 @@
 const { fetchJson } = require("../../utils/httpClient");
 const { getLastNDates, toUTCDateString } = require("../../utils/dates");
 
+const { githubJourney } = require("../journey");
+
 const API_BASE = "https://api.github.com";
 
 const GITHUB_HEADERS = {
@@ -69,7 +71,23 @@ async function getGithubData(handle, options) {
     updatedAt: repo.updated_at,
   }));
 
+  const repoRows = Array.isArray(repositories) ? repositories : [];
+  const complete = Number.isInteger(profile.public_repos) && repoRows.length === profile.public_repos;
+  let oldest;
+  if (!complete && repoRows.length) {
+    // The detail table uses most recently updated repositories. A separate sorted
+    // request finds the oldest visible one even if it falls outside that page.
+    try {
+      const result = await fetchGithub(userPath + "/repos?type=owner&sort=created&direction=asc&per_page=1");
+      oldest = result?.[0];
+    } catch {
+      // Other dated records remain usable when this optional lookup fails.
+      oldest = null;
+    }
+  }
+
   const data = {
+    journey: githubJourney(profile, repoRows, complete, oldest),
     username: profile.login || handle,
     handle: profile.login || handle,
     name: profile.name || profile.login || handle,
