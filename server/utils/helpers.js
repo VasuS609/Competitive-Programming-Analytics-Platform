@@ -3,6 +3,7 @@ function parseSubmissionDays(value) {
   if (value === undefined) return 7;
 
   const days = Number(value);
+  
   if (!Number.isInteger(days) || days <= 0) return 7;
 
   return Math.min(30, Math.max(1, days));
@@ -65,6 +66,7 @@ function normalizeProblem(problem) {
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
 
   return {
+
     ...source,
     id: String(source.id ?? source.problemId ?? source.titleSlug ?? source.name ?? ""),
     name: source.name || source.title || source.titleSlug || "Unnamed problem",
@@ -73,6 +75,7 @@ function normalizeProblem(problem) {
     difficulty: difficulty === null ? null : String(difficulty),
     level: difficulty === null ? null : String(difficulty),
     tags: normalizedTags,
+    
   };
 }
 

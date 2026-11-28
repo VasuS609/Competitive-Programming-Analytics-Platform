@@ -1,8 +1,10 @@
 
 function analyzeWeakTopics(submissions, { window = 150, ignoreEventuallySolved = false } = {}) {
+    
     const solved = new Set(
         submissions.filter((s) => s.verdict === "OK" && s.problem).map((s) => problemKey(s.problem)),
     );
+    
     const recent = submissions
         .filter((s) => s.problem && s.creationTimeSeconds)
         .sort((a, b) => b.creationTimeSeconds - a.creationTimeSeconds)

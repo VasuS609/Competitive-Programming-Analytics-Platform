@@ -52,10 +52,6 @@ app.use("/api/metrics", require("./routes/metrics"));
 // --- 404 ---
 app.use((req, res) => res.status(404).json({ error: "Endpoint not found" }));
 
-// --- Global error handler ---
-// Full error is logged server-side; only safe messages are forwarded to clients.
-// Known safe error types carry isUserFacing = true (set by our own code).
-
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 
   console.error("[Error]", err);
@@ -91,7 +87,7 @@ if (require.main === module) {
     } else {
 
       console.error("[startup] Server error:", err.message);
-      
+
     }
     process.exit(1);
   });

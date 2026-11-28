@@ -13,7 +13,7 @@ router.get("/", async (req, res, next) => {
       try {
         handles[platform] = validateHandle(String(raw));
       } catch {
-        // Invalid handle for this platform — skip it.
+      
       }
     }
     return res.json(await getHeatmap(handles, parseMonths(req.query.months)));
