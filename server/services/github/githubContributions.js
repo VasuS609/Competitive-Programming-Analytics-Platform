@@ -5,11 +5,15 @@ const { safeDay } = require("../../utils/dates");
 const { github } = require("../metrics/config");
 
 const connections = {
+
   openedPR: ["pullRequestContributions", "pullRequest"],
   review: ["pullRequestReviewContributions", "pullRequest"],
   issue: ["issueContributions", "issue"],
+
 };
+
 const pageInfo = "pageInfo { hasNextPage endCursor }";
+
 function connectionField(type, after = "") {
   const [field, item] = connections[type];
   return `${type}: ${field}(first: $first${after}) {
@@ -33,22 +37,28 @@ async function queryCollection(token, variables, fields, paging = false) {
 }
 
 function contributionDay(node) {
+
   const day = safeDay(Date.parse(node?.occurredAt) / 1000);
   if (!day) throw new Error("Invalid GitHub contribution date");
   return day;
+
 }
 
 function checkPage(page) {
+
   if (!Array.isArray(page?.nodes) || typeof page.pageInfo?.hasNextPage !== "boolean") {
     throw new Error("Invalid GitHub contribution page");
   }
+
 }
 
 async function fetchContributions(handle, range, token) {
+
   const variables = {
     login: handle, from: range.from + "T00:00:00Z", to: range.to + "T23:59:59.999Z",
     first: github.pageSize,
   };
+
   const fields = `
     restrictedContributionsCount totalRepositoriesWithContributedCommits totalCommitContributions
     commitContributionsByRepository(maxRepositories: ${github.maxRepositories}) {
@@ -57,18 +67,23 @@ async function fetchContributions(handle, range, token) {
     }
     ${Object.keys(connections).map(type => connectionField(type)).join("\n")}
   `;
+
   const data = await queryCollection(token, variables, fields);
+
   const groups = data.commitContributionsByRepository;
+
   if (!Array.isArray(groups) || ![data.totalCommitContributions, data.restrictedContributionsCount,
     data.totalRepositoriesWithContributedCommits].every(n => Number.isSafeInteger(n) && n >= 0)) {
     throw new Error("Invalid GitHub contribution totals");
   }
+
   const rows = [];
   const limits = [];
+
   let commits = 0;
   for (const group of groups) {
     checkPage(group.contributions);
-    // One commit bucket per repository per day. The API range is at most 12 weeks.
+    
     if (group.contributions.pageInfo.hasNextPage) limits.push("Commit detail was truncated.");
     for (const node of group.contributions.nodes) {
       if (!Number.isSafeInteger(node?.commitCount) || node.commitCount < 0 || !group.repository?.id) {

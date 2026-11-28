@@ -5,10 +5,12 @@ import RatingChart from "./components/RatingChart";
 import { usePlatformSync } from "../../hooks/usePlatformSync";
 import { useProfile } from "../../context/useProfile";
 
-//below, footer, more detiled view
+
 function DetailedDashboard({ handle, title, platform }) {
+
     const { days } = useProfile();
     const { data, loading, error } = useStats(handle, platform);
+
     const { sync, data: syncData, loading: syncing, error: syncError } = usePlatformSync(platform, handle);
 
     if(loading == true) {
@@ -32,9 +34,18 @@ function DetailedDashboard({ handle, title, platform }) {
             ["Followers", data.followers ?? 0],
             ["Following", data.following ?? 0],
         ]
-        : [
+        : platform === "codeforces"
+        ? [
             ["Solved", data.problemSolved ?? data.totalSolved ?? 0],
             ["Rating", data.rating ?? data.currentRating ?? "Unavailable"],
+            ["Rank", data.rank ?? data.globalRank ?? "Unavailable"],
+            ]
+        : [
+            ["Solved", data.problemSolved ?? data.totalSolved ?? 0],
+            ["Rating", (data.rating ?? data.currentRating) == null
+                ? "Unavailable"
+                : Math.round(data.rating ?? data.currentRating)],
+                
             ["Rank", data.rank ?? data.globalRank ?? "Unavailable"],
             ["Easy", data.easySolved ?? "Unavailable"],
             ["Medium", data.mediumSolved ?? "Unavailable"],
@@ -45,12 +56,16 @@ function DetailedDashboard({ handle, title, platform }) {
         <section className="dashboard-stack">
 
                 <div className="detail-heading">
+
                     <h2>{displayName}</h2>
                     <span className="platform-badge">{platform}</span>
+                    
                     <button type="button" onClick={sync} disabled={syncing} className="tab-button">
                         {syncing ? "Refreshing..." : "Refresh profile"}
                     </button>
+
             </div>
+
             {syncError && <p className="text-sm text-red-600">Sync failed: {syncError.message}</p>}
             {syncData && <p className="text-sm text-ink/60">Updated {syncData.syncedCount} {platform === "github" ? "repositories" : "solved problems"}.</p>}
 
@@ -59,9 +74,12 @@ function DetailedDashboard({ handle, title, platform }) {
                     ([label, value]) =>
 
                     <div className="metric" key={label}>
+
                         <span>{label}</span>
                         <strong>{value}</strong>
+
                     </div>)}
+
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -71,29 +89,15 @@ function DetailedDashboard({ handle, title, platform }) {
                 <SubmissionCalendar handle={handle} platform={platform} title={title} days={days} />
 
             </div>
-
-            {platform === "github" && (
-                <section className="content-panel">
-                    <div className="panel-heading">
-                        <h3>GitHub public pushes per day</h3>
-                        <span>Last 30 days</span>
-                    </div>
-                    <div className="problem-list">
-                        {Object.entries(data.pushesByDay || {}).map(([date, pushes]) => (
-                            <div className="problem-row" key={date}>
-                                <span>{date}</span>
-                                <small>{pushes} {pushes === 1 ? "push" : "pushes"}</small>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
+            
 
             <ProblemTable
+            
                 platform={platform}
                 problems={data.problems || []}
                 totalSolved={data.totalSolved ?? data.problemSolved}
                 heading={{ github: "Repositories", leetcode: "Recently solved problems" }[platform] || "Solved problems"}
+
             />
 
         </section>

@@ -19,18 +19,25 @@ async function fetchGithub(path) {
 }
 
 function getGithubDailyPushes(handle, options) {
+
   return pushCache.get(handleKey(handle), async () => {
+
     const counts = {};
+
     for (let page = 1; page <= MAX_EVENT_PAGES; page += 1) {
+      
       const events = await fetchGithub(
         `/users/${encodeURIComponent(handle)}/events/public?per_page=100&page=${page}`,
       );
+
       if (!Array.isArray(events)) throw new Error("Invalid GitHub events response");
+
       for (const event of events) {
         if (event.type !== "PushEvent" || !event.created_at) continue;
         const date = toUTCDateString(event.created_at);
         if (date) counts[date] = (counts[date] || 0) + 1;
       }
+
       if (events.length < 100) break;
     }
     return counts;
@@ -39,11 +46,15 @@ function getGithubDailyPushes(handle, options) {
 
 async function getGithubData(handle, options) {
   const userPath = `/users/${encodeURIComponent(handle)}`;
+
   const [profile, repositories, counts] = await Promise.all([
+
     fetchGithub(userPath),
     fetchGithub(`${userPath}/repos?per_page=100&sort=updated`),
     getGithubDailyPushes(handle, options),
+    
   ]);
+
   const pushesByDay = Object.fromEntries(getLastNDates(30).map((date) => [date, counts[date] || 0]));
   const totalPushes = Object.values(pushesByDay).reduce((total, count) => total + count, 0);
 
@@ -67,14 +78,9 @@ async function getGithubData(handle, options) {
     followers: profile.followers || 0,
     following: profile.following || 0,
     publicRepos: profile.public_repos || normalizedRepositories.length,
-    totalSolved: 0,
-    problemSolved: 0,
-    rating: 0,
-    currentRating: 0,
     repositories: normalizedRepositories,
     totalPushes,
     pushesByDay,
-    problems: normalizedRepositories,
   };
 
   return data;
@@ -85,11 +91,14 @@ function getGithubStats(handle, options) {
 }
 
 async function getGithubSubmissionCalendar(handle, days = 7) {
+
   const counts = await getGithubDailyPushes(handle);
+
   return getLastNDates(days).map((date) => ({
     date,
     count: counts[date] || 0,
   }));
+
 }
 
 module.exports = { getGithubStats, getGithubSubmissionCalendar, getGithubDailyPushes };

@@ -3,16 +3,22 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { API_URL } from "../../../api";
 
 function RatingChart({ handle, platform, title }) {
+
   const [state, setState] = useState({ data: [], error: null, key: "" });
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+
     const handleSync = (event) => {
+
       if (event.detail?.platform !== platform || event.detail?.handle !== (handle || "").trim()) return;
       setRevision((value) => value + 1);
+
     };
+
     window.addEventListener("platform-sync", handleSync);
     return () => window.removeEventListener("platform-sync", handleSync);
+
   }, [handle, platform]);
 
   const requestKey = `${platform}:${handle || ""}`;
@@ -24,11 +30,15 @@ function RatingChart({ handle, platform, title }) {
     }
 
     const controller = new AbortController();
+
     fetch(`${API_URL}/${platform}/rating/${encodeURIComponent(handle.trim())}`, { signal: controller.signal })
+
       .then(async (response) => {
+
         const body = await response.json().catch(() => []);
         if (!response.ok) throw new Error(body.error || `Failed to fetch ${platform} rating`);
         return body;
+
       })
       .then((data) => setState({ data: Array.isArray(data) ? data : [], error: null, key: requestKey }))
       .catch((error) => {
@@ -36,6 +46,7 @@ function RatingChart({ handle, platform, title }) {
       });
 
     return () => controller.abort();
+    
   }, [handle, platform, requestKey, validRequest, revision]);
 
   const loading = validRequest && state.key !== requestKey;
