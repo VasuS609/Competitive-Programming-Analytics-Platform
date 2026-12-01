@@ -36,14 +36,17 @@ async function codeforces(handle, _historyRange, status) {
   return range => cpScore(submissions, stats.rating, history, { ...range, complete: true });
 }
 
-async function github(handle, historyRange, status) {
-  let reason = "No GitHub token configured / limited to about the last 90 days";
-  if (process.env.GITHUB_TOKEN?.trim()) {
+async function github(handle, historyRange, status, allowGithubToken) {
+  let reason = "No GitHub token configured / public push activity is limited to 30 days and 300 events";
+  if (!allowGithubToken && process.env.GITHUB_TOKEN?.trim()) {
+    reason = "GitHub contribution details require authorized access.";
+  }
+  if (allowGithubToken && process.env.GITHUB_TOKEN?.trim()) {
     try {
       const { rows, complete, reason: limitation } = await getGithubContributions(handle, historyRange);
       return range => devScore(rows, { ...range, complete, reason: limitation });
     } catch {
-      reason = "GitHub contributions unavailable / public push activity limited to about the last 90 days";
+      reason = "GitHub contributions unavailable / public push activity is limited to 30 days and 300 events";
       status.github = { ok: false, error: "GitHub contributions unavailable" };
     }
   }
@@ -57,7 +60,9 @@ async function github(handle, historyRange, status) {
   return range => devScore(null, { ...range, complete: false, reason }, days);
 }
 
-async function getProgress(handles, weeks, { now = new Date(), providers = { leetcode, codeforces, github } } = {}) {
+async function getProgress(handles, weeks, {
+  now = new Date(), providers = { leetcode, codeforces, github }, allowGithubToken = false,
+} = {}) {
   const to = toUTCDateString(now);
   const range = weekRange(weeks, to);
   const historyRange = weekRange(Math.max(weeks, rules.calendar.baselineWeeks + 1), to);
@@ -67,7 +72,7 @@ async function getProgress(handles, weeks, { now = new Date(), providers = { lee
     const handle = handles[platform];
     if (handle) {
       try {
-        const score = await providers[platform](handle, historyRange, platformStatus);
+        const score = await providers[platform](handle, historyRange, platformStatus, allowGithubToken);
         const result = score(range);
         const history = range.from === historyRange.from ? result : score(historyRange);
         result.baselineMedian = baselineMedian(history.weekly, to);

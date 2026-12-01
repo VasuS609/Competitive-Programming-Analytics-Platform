@@ -9,25 +9,13 @@ import { useProfile } from "../../context/useProfile";
 function DetailedDashboard({ handle, title, platform }) {
 
     const { days } = useProfile();
-    const { data, loading, error } = useStats(handle, platform);
+    const { data, loading, error, retry } = useStats(handle, platform);
 
     const { sync, data: syncData, loading: syncing, error: syncError } = usePlatformSync(platform, handle);
 
-    if(loading == true) {
-        return <div className="rounded-2xl bg-paper p-5 text-sm text-ink/60 shadow-sm">Loading your dashboard...</div>;
-    }
+    const displayName = data?.username || data?.name || data?.handle || handle;
 
-    if(error != null){
-        return <div className="rounded-2xl bg-paper p-5 text-sm text-red-600 shadow-sm">Could not load {title}: {error.message}</div>;
-    }
-
-    if(!data){
-        return <div className="rounded-2xl bg-paper p-5 text-sm text-ink/60 shadow-sm">No {title} data found.</div>;
-    }
-
-    const displayName = data.username || data.name || data.handle || handle;
-
-    const details = platform === "github"
+    const details = !data ? [] : platform === "github"
         ? [
             ["Public pushes (30d)", data.totalPushes ?? 0],
             ["Repositories", data.publicRepos ?? data.repositories?.length ?? 0],
@@ -69,7 +57,15 @@ function DetailedDashboard({ handle, title, platform }) {
             {syncError && <p className="text-sm text-red-600">Sync failed: {syncError.message}</p>}
             {syncData && <p className="text-sm text-ink/60">Updated {syncData.syncedCount} {platform === "github" ? "repositories" : "solved problems"}.</p>}
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {loading && <p className="status-panel" role="status">Loading profile stats…</p>}
+            {error && (
+                <div className="status-panel">
+                    <p role="alert">Could not load {title}: {error.message}</p>
+                    <button type="button" className="tab-button" onClick={retry}>Retry stats</button>
+                </div>
+            )}
+            {!loading && !error && !data && <p className="status-panel">No {title} data found.</p>}
+            {data && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {details.map(
                     ([label, value]) =>
 
@@ -80,7 +76,7 @@ function DetailedDashboard({ handle, title, platform }) {
 
                     </div>)}
 
-            </div>
+            </div>}
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
@@ -91,14 +87,16 @@ function DetailedDashboard({ handle, title, platform }) {
             </div>
             
 
-            <ProblemTable
+            {data && <ProblemTable
             
                 platform={platform}
+                handle={handle}
+                refreshedAt={syncData?.syncedAt}
                 problems={platform === "github" ? data.repositories || [] : data.problems || []}
                 totalSolved={data.totalSolved ?? data.problemSolved}
                 heading={{ github: "Repositories", leetcode: "Recently solved problems" }[platform] || "Solved problems"}
 
-            />
+            />}
 
         </section>
     );

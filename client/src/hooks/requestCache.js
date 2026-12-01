@@ -1,7 +1,9 @@
+import { readJsonResponse } from "../api";
+
 const CACHE_TTL = 5 * 60 * 1000;
 const requestCache = new Map();
 
-export function getCachedRequest(key, url, { fetchOptions, shouldCache } = {}) {
+export function getCachedRequest(key, url, { fetchOptions, shouldCache, validate } = {}) {
   const now = Date.now();
   const cached = requestCache.get(key);
 
@@ -23,12 +25,9 @@ export function getCachedRequest(key, url, { fetchOptions, shouldCache } = {}) {
 
   entry.promise = fetch(url, { ...fetchOptions, signal: controller.signal })
 
-    .then(async (response) => 
-      {
-      const body = await response.json().catch(() => ({}));
-      
-      if (!response.ok) throw new Error(body.error || "Request failed");
-
+    .then(readJsonResponse)
+    .then((body) => {
+      if (validate && !validate(body)) throw new Error("The API returned unexpected data");
       entry.expiresAt = !shouldCache || shouldCache(body) ? Date.now() + CACHE_TTL : 0;
       return body;
     })

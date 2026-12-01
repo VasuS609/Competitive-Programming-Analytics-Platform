@@ -49,7 +49,7 @@ function devScore(contributions, sourceCoverage, eventDays = []) {
     week.repositories = known ? (repositories.get(week.week)?.size ?? 0) : null;
   }
   const reason = available ? [sourceCoverage.reason, scopeNote].filter(Boolean).join(" ") :
-    (sourceCoverage.reason || "No GitHub token configured / limited to about the last 90 days");
+    (sourceCoverage.reason || "No GitHub token configured / public push activity is limited to 30 days and 300 events");
   return { daily, weekly: weeks, coverage: { ...sourceCoverage, complete: false, reason } };
 }
 

@@ -28,6 +28,7 @@ async function queryCollection(token, variables, fields, paging = false) {
   }`;
   const response = await fetchJson("https://api.github.com/graphql", {
     method: "POST",
+    retry: true,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
@@ -52,24 +53,15 @@ function checkPage(page) {
 
 }
 
-async function fetchContributions(handle, range, token) {
-
-  const variables = {
-    login: handle, from: range.from + "T00:00:00Z", to: range.to + "T23:59:59.999Z",
-    first: github.pageSize,
-  };
-
-  const fields = `
+const commitFields = `
     restrictedContributionsCount totalRepositoriesWithContributedCommits totalCommitContributions
     commitContributionsByRepository(maxRepositories: ${github.maxRepositories}) {
       repository { id }
       contributions(first: $first) { nodes { occurredAt commitCount } ${pageInfo} }
     }
-    ${Object.keys(connections).map(type => connectionField(type)).join("\n")}
-  `;
+`;
 
-  const data = await queryCollection(token, variables, fields);
-
+function readCommits(data) {
   const groups = data.commitContributionsByRepository;
 
   if (!Array.isArray(groups) || ![data.totalCommitContributions, data.restrictedContributionsCount,
@@ -79,6 +71,7 @@ async function fetchContributions(handle, range, token) {
 
   const rows = [];
   const limits = [];
+  const seen = new Set();
 
   let commits = 0;
   for (const group of groups) {
@@ -89,13 +82,56 @@ async function fetchContributions(handle, range, token) {
       if (!Number.isSafeInteger(node?.commitCount) || node.commitCount < 0 || !group.repository?.id) {
         throw new Error("Invalid GitHub commit contribution");
       }
+      const date = contributionDay(node);
+      const key = `${group.repository.id}:${node.occurredAt}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       commits += node.commitCount;
-      rows.push({ date: contributionDay(node), type: "commit", count: node.commitCount, repository: group.repository.id });
+      rows.push({ date, type: "commit", count: node.commitCount, repository: group.repository.id });
     }
   }
   if (groups.length < data.totalRepositoriesWithContributedCommits || commits < data.totalCommitContributions) {
     limits.push("Some commit contributions were outside the returned repository groups.");
   }
+  return { rows, limits };
+}
+
+async function expandCommits(initial, variables, token, budget) {
+  const current = readCommits(initial);
+  const from = Date.parse(variables.from.slice(0, 10) + "T00:00:00Z");
+  const to = Date.parse(variables.to.slice(0, 10) + "T00:00:00Z");
+  const dayMs = 86400000;
+  if (!current.limits.length || from >= to || budget.remaining < 2) return current;
+
+  // Nested cursors belong to individual repositories, so query disjoint UTC ranges.
+  budget.remaining -= 2;
+  const middle = from + Math.floor((to - from) / dayMs / 2) * dayMs;
+  const leftVariables = { ...variables, to: new Date(middle + dayMs - 1).toISOString() };
+  const rightVariables = { ...variables, from: new Date(middle + dayMs).toISOString() };
+  try {
+    const left = await queryCollection(token, leftVariables, commitFields);
+    const right = await queryCollection(token, rightVariables, commitFields);
+    const first = await expandCommits(left, leftVariables, token, budget);
+    const second = await expandCommits(right, rightVariables, token, budget);
+    const rows = [...first.rows, ...second.rows];
+    if (rows.reduce((sum, row) => sum + row.count, 0) < current.rows.reduce((sum, row) => sum + row.count, 0)) {
+      return current;
+    }
+    return { rows, limits: [...first.limits, ...second.limits] };
+  } catch {
+    current.limits.push("Additional commit detail could not be loaded.");
+    return current;
+  }
+}
+
+async function fetchContributions(handle, range, token) {
+  const variables = {
+    login: handle, from: range.from + "T00:00:00Z", to: range.to + "T23:59:59.999Z",
+    first: github.pageSize,
+  };
+  const fields = commitFields + Object.keys(connections).map(type => connectionField(type)).join("\n");
+  const data = await queryCollection(token, variables, fields);
+  const { rows, limits } = await expandCommits(data, variables, token, { remaining: 6 });
   if (data.restrictedContributionsCount) limits.push("Private contribution details are unavailable.");
 
   for (const type of Object.keys(connections)) {

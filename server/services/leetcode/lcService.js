@@ -1,17 +1,43 @@
 const { createTtlCache } = require("../../utils/ttlCache");
-const { LeetCode } = require("leetcode-query");
+const { Credential, LeetCode, fetcher } = require("leetcode-query");
+const { fetchUpstream, DEFAULT_TIMEOUT_MS } = require("../../utils/httpClient");
 const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
 const { getLastNDates, safeDay } = require("../../utils/dates");
 
 const { leetcodeJourney } = require("../journey");
 
-let _lc;
+let clientPromise;
 function getLCClient() {
-    if (!_lc) _lc = new LeetCode();
-    return _lc;
+    if (!clientPromise) {
+        fetcher.set(async (url, options) => {
+            const response = await fetchUpstream(url, { ...options, signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS) }, { retry: true });
+            if (response.status === 403 && options?.method === "POST") {
+                await response.body?.cancel();
+                throw Object.assign(new Error("LeetCode rejected its session"), { code: "LEETCODE_SESSION", status: 502 });
+            }
+            return response;
+        });
+        const credential = new Credential();
+        clientPromise = credential.init().then(() => new LeetCode(credential)).catch((error) => {
+            clientPromise = undefined;
+            throw error;
+        });
+    }
+    return clientPromise;
 } 
+
+async function withLCClient(load) {
+    const pending = getLCClient();
+    try {
+        return await load(await pending);
+    } catch (error) {
+        if (error.code !== "LEETCODE_SESSION") throw error;
+        if (clientPromise === pending) clientPromise = undefined;
+        return load(await getLCClient());
+    }
+}
 const { handleKey } = require("../../utils/helpers");
-const statsCache = createTtlCache();
+const statsCache = createTtlCache({ shouldCache: (stats) => Object.values(stats.availability).every(Boolean) });
 const problemDifficultyCache = new Map();
 
 const RECENT_AC_QUERY = `query recentAcSubmissions($username: String!, $limit: Int!) {
@@ -41,10 +67,10 @@ function normalizeRatingHistory(history) {
 
 async function fetchContestInfo(handle) {
     try {
-        return await getLCClient().user_contest_info(handle);
+        return await withLCClient((client) => client.user_contest_info(handle));
     } catch (error) {
         console.warn("leetcode contest info unavailable for", handle, "-", error.message);
-        return null;
+        return undefined;
     }
 }
 
@@ -65,17 +91,14 @@ async function fetchProblemDifficulties(slugs) {
         );
 
         try {
-            const response = await getLCClient().graphql({
+            const response = await withLCClient((client) => client.graphql({
                 query: `query problemDifficulties(${variableDefinitions.join(", ")}) { ${questions.join(" ")} }`,
                 variables,
-            });
+            }));
 
             batch.forEach((slug, index) => {
                 const difficulty = response?.data?.[`problem${index}`]?.difficulty;
-                problemDifficultyCache.set(
-                    slug,
-                    ["Easy", "Medium", "Hard"].includes(difficulty) ? difficulty : null,
-                );
+                if (["Easy", "Medium", "Hard"].includes(difficulty)) problemDifficultyCache.set(slug, difficulty);
             });
         } catch (error) {
             console.warn("leetcode problem difficulty lookup unavailable:", error.message);
@@ -92,10 +115,10 @@ async function fetchRecentAccepted(handle, fallbackSubmissions) {
     let accepted = [];
 
     try {
-        const res = await getLCClient().graphql({
+        const res = await withLCClient((client) => client.graphql({
             query: RECENT_AC_QUERY,
             variables: { username: handle, limit: 50 },
-        });
+        }));
         accepted = res?.data?.recentAcSubmissionList || [];
     } catch (error) {
         console.warn("leetcode recent AC list unavailable for", handle, "-", error.message);
@@ -127,7 +150,7 @@ async function fetchRecentAccepted(handle, fallbackSubmissions) {
 
 async function getCompleteUserData(handle) {
     const [user, contestInfo] = await Promise.all([
-        getLCClient().user(handle),
+        withLCClient((client) => client.user(handle)),
         fetchContestInfo(handle),
     ]);
 
@@ -156,6 +179,26 @@ async function getCompleteUserData(handle) {
     const ratingHistory = normalizeRatingHistory(contestInfo?.userContestRankingHistory);
     const recentProblems = await fetchRecentAccepted(handle, recentSubmissionList);
     await syncSolvedProblems("leetcode", handle, recentProblems);
+    const problems = getSolvedProblems("leetcode", handle);
+    const difficulties = new Map(problems.map(({ id, difficulty }) => [id, difficulty]));
+    const recentSubmissions = Array.isArray(recentSubmissionList) ? recentSubmissionList : [];
+    const missingSlugs = recentSubmissions
+        .filter((submission) => submission.statusDisplay === "Accepted" &&
+            !submission.difficulty && !difficulties.get(submission.titleSlug))
+        .map((submission) => submission.titleSlug);
+    const missingDifficulties = await fetchProblemDifficulties(missingSlugs);
+    let submissionCalendar = matchedUser.submissionCalendar;
+    if (typeof submissionCalendar === "string") {
+        try {
+            submissionCalendar = JSON.parse(submissionCalendar);
+        } catch (error) {
+            console.warn("leetcode submission calendar is invalid for", handle, "-", error.message);
+            submissionCalendar = null;
+        }
+    }
+    if (!submissionCalendar || typeof submissionCalendar !== "object" || Array.isArray(submissionCalendar)) {
+        submissionCalendar = null;
+    }
 
     return {
         handle,
@@ -170,10 +213,15 @@ async function getCompleteUserData(handle) {
         rating,
         currentRating: rating,
         ratingHistory,
-        journey: leetcodeJourney(recentSubmissionList, matchedUser.submissionCalendar, ratingHistory),
-        submissionCalendar: matchedUser.submissionCalendar || "{}",
-        problems: getSolvedProblems("leetcode", handle),
-        recentSubmissions: recentSubmissionList || [],
+        journey: leetcodeJourney(recentSubmissionList, submissionCalendar, ratingHistory),
+        submissionCalendar,
+        availability: { contest: contestInfo !== undefined, calendar: submissionCalendar !== null },
+        problems,
+        recentSubmissions: recentSubmissions.map((submission) => ({
+            ...submission,
+            difficulty: submission.difficulty ?? difficulties.get(submission.titleSlug) ??
+                missingDifficulties.get(submission.titleSlug),
+        })),
         recentSubmissionsAvailable: Array.isArray(recentSubmissionList),
         recentSubmissionList: recentSubmissionList || [],
         fetchedAt: new Date().toISOString(),
@@ -186,6 +234,9 @@ function getLCStats(handle, options) {
 
 async function getLCRatingHistory(handle) {
     const stats = await getLCStats(handle);
+    if (!stats.availability.contest) {
+        throw Object.assign(new Error("LeetCode contest history is unavailable"), { status: 502 });
+    }
     return stats.ratingHistory;
 }
 

@@ -146,7 +146,7 @@ test("a failed platform leaves event-only GitHub activity visible without a toke
   assert.equal(data.cp.upsolved, null);
   assert.equal(data.platformStatus.codeforces.ok, false);
   assert.equal(data.platformStatus.github.ok, true);
-  assert.equal(data.dev.coverage.reason, "No GitHub token configured / limited to about the last 90 days");
+  assert.equal(data.dev.coverage.reason, "No GitHub token configured / public push activity is limited to 30 days and 300 events");
   assert.equal(data.dev.daily.at(-1).activeDay, true);
   assert.equal(data.dev.daily.at(-1).points, null);
   assert.doesNotMatch(JSON.stringify(data), /provider diagnostic/);

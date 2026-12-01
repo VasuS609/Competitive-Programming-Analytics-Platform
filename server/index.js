@@ -57,11 +57,12 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error("[Error]", err);
 
   const status = err.status || 500;
+  if (Number.isFinite(err.retryAfter)) res.set("Retry-After", String(err.retryAfter));
 
   const message =
     err.isUserFacing || [400, 403, 404, 429].includes(status) ? err.message
       : status === 504 ? "The upstream service timed out"
-      : status === 502 ? "The upstream service is unavailable"
+      : status === 502 || status === 503 ? "The upstream service is unavailable"
       : "Internal server error";
 
   res.status(status).json({ error: message });

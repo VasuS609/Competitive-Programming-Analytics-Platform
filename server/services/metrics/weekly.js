@@ -25,9 +25,13 @@ function calendarDays({ from, to, complete }) {
 }
 
 function weekly(daily, coverage) {
+
   const weeks = new Map();
+
   for (const day of daily) {
+
     const week = monday(day.date);
+    
     if (!weeks.has(week)) {
       weeks.set(week, { week, points: null, activeDays: null,
         complete: coverage.complete && week >= coverage.from &&

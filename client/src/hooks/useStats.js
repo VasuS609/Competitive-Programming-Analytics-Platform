@@ -12,6 +12,7 @@ export function useStats(handle, platform) {
   const requestKey = `${platform}:${normalizedHandle}`;
   const validRequest = Boolean(normalizedHandle && PLATFORM_IDS.includes(platform));
   const cacheKey = `${platform}:${normalizedHandle}:stats`;
+  const query = platform === "codeforces" ? "?view=summary" : "";
 
   useEffect(() => {
     if (!validRequest) return undefined;
@@ -21,37 +22,14 @@ export function useStats(handle, platform) {
       invalidateCachedRequest(cacheKey);
       requestVersion.current += 1;
 
-      const syncedData = event.detail.data;
-      if (platform === "github" || !Array.isArray(syncedData?.problems)) {
-        setState({ data: null, error: null, key: "" });
-        setRevision((value) => value + 1);
-        return;
-      }
-
-      setState((current) => {
-        const currentData = current.key === requestKey ? current.data || {} : {};
-        const data = {
-          ...currentData,
-          platform,
-          handle: syncedData.handle || normalizedHandle,
-          problems: syncedData.problems,
-        };
-        const totalSolved = syncedData.totalSolved ?? syncedData.problemSolved;
-
-        if (platform !== "github" && totalSolved != null) {
-          data.solved = totalSolved;
-          data.problemSolved = totalSolved;
-          data.totalSolved = totalSolved;
-        }
-
-        return { data, error: null, key: requestKey };
-      });
+      setRevision((value) => value + 1);
     };
     window.addEventListener("platform-sync", handleSync);
 
     const request = getCachedRequest(
       cacheKey,
-      `${API_URL}/${platform}/stats/${encodeURIComponent(normalizedHandle)}`,
+      `${API_URL}/${platform}/stats/${encodeURIComponent(normalizedHandle)}${query}`,
+      { shouldCache: (data) => Object.values(data.availability || {}).every(Boolean) },
     );
     const requestId = ++requestVersion.current;
 
@@ -73,7 +51,7 @@ export function useStats(handle, platform) {
       request.release();
     };
     
-  }, [normalizedHandle, platform, requestKey, validRequest, cacheKey, revision]);
+  }, [normalizedHandle, platform, requestKey, validRequest, cacheKey, revision, query]);
 
   return {
 
@@ -81,7 +59,12 @@ export function useStats(handle, platform) {
     loading: validRequest && state.key !== requestKey,
     error: state.key === requestKey ? state.error : null,
     
-    invalidate: () => invalidateCachedRequest(cacheKey),
+    retry: () => {
+      invalidateCachedRequest(cacheKey);
+      requestVersion.current += 1;
+      setState({ data: null, error: null, key: "" });
+      setRevision((value) => value + 1);
+    },
   };
 }
 

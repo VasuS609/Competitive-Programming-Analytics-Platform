@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
-    "test": "npm test --prefix server",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "typecheck": "npm run typecheck --prefix client",
     "postinstall": "npm run install:all",
     "install:all": "npm --prefix server ci && npm --prefix client ci"
   },
@@ -28,6 +29,6 @@
     "concurrently": "^8.2.2"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": "^20.19.0 || ^22.13.0 || >=24"
   }
 }

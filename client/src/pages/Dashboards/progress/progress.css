@@ -52,8 +52,6 @@
 .pg-note p, .pg-note dd { font-size: .9rem; color: var(--pg-muted); }
 .pg-note p, .pg-note dt { margin-top: 12px; }
 @media (max-width: 760px) {
-  .progress-shell .topbar { flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }
-  .progress-shell .app-navigation { padding: 0; }
   .pg-title { flex-wrap: wrap; padding-top: 22px; }
   .pg-columns, .pg-extras { grid-template-columns: minmax(0,1fr); }
   .pg-days { min-height: 290px; }

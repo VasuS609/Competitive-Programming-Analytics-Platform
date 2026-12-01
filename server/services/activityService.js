@@ -1,6 +1,7 @@
 const { getLastNDates, safeDay } = require("../utils/dates");
 const { getLeetcodeSubmissionCalendar } = require("./leetcode/lcSubmissionsCalendar");
 const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
+const { classifyVerdict } = require("../utils/helpers");
 
 function createActivity(days, daily, acceptedAvailable = false) {
   const dates = getLastNDates(days);
@@ -33,6 +34,8 @@ async function getCodeforcesActivity(handle, days = 7) {
   submissions.forEach((submission) => {
 
     if (!submission.problem || !submission.creationTimeSeconds) return;
+    const verdict = classifyVerdict(submission.verdict);
+    if (verdict === "ignored") return;
 
     const date = safeDay(submission.creationTimeSeconds);
     if (!date) return;
@@ -48,7 +51,7 @@ async function getCodeforcesActivity(handle, days = 7) {
 
     daily[date].submissions += 1;
 
-    if (submission.verdict === "OK") {
+    if (verdict === "accepted") {
 
       daily[date].acceptedSubmissions += 1;
       daily[date].acceptedProblemIds.push(`${submission.problem.contestId}:${submission.problem.index}`);

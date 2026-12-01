@@ -37,6 +37,7 @@ function DetailedData() {
           <button
             key={id}
             className={`tab-button ${activePlatform === id ? "active" : ""}`}
+            aria-pressed={activePlatform === id}
             onClick={() => setActivePlatform(id)}
             type="button"
           >

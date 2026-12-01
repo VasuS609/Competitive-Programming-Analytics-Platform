@@ -263,8 +263,14 @@ button { cursor: pointer; }
   opacity: 0.2;
 }
 
+.heatmap-cell[data-partial="true"][data-level="0"] {
+  border: 1px dashed #747f76;
+}
+
 @media (max-width: 760px) {
   .app-shell { padding: 20px 16px 48px; }
+  .topbar { flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }
+  .app-navigation { flex-wrap: wrap; justify-content: flex-start; padding: 0; }
   .topbar-note { display: none; }
   .hero { padding: 38px 0 24px; }
   .handle-form, .content-grid, .chart-grid, .analytics-grid { grid-template-columns: 1fr; }

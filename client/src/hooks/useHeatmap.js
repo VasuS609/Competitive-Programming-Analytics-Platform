@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "../api";
+import { isHeatmapResponse } from "../heatmapResponse";
 import { getCachedRequest, invalidateCachedRequestsByPrefix } from "./requestCache";
 import { PLATFORM_IDS } from "../config/platforms";
 
@@ -28,7 +29,10 @@ export function useHeatmap(handles, months = 3) {
 
     window.addEventListener("platform-sync", handleSync);
 
-    const request = getCachedRequest(`heatmap:${query}`, `${API_URL}/heatmap?${query}`);
+    const request = getCachedRequest(`heatmap:${query}`, `${API_URL}/heatmap?${query}`, {
+      validate: isHeatmapResponse,
+      shouldCache: (data) => !Object.keys(data.errors || {}).length,
+    });
 
     request.promise
       .then((data) => setState({ data, error: null, key: query }))

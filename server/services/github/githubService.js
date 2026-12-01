@@ -20,11 +20,26 @@ async function fetchGithub(path) {
   return fetchJson(`${API_BASE}${path}`, { headers: GITHUB_HEADERS });
 }
 
-function getGithubDailyPushes(handle, options) {
+async function fetchRepositories(userPath) {
+  const repositories = new Map();
+  for (let page = 1; ; page += 1) {
+    const suffix = page === 1 ? "" : `&page=${page}`;
+    const rows = await fetchGithub(`${userPath}/repos?per_page=100&sort=updated${suffix}`);
+    if (!Array.isArray(rows)) throw new Error("Invalid GitHub repositories response");
+    const previousSize = repositories.size;
+    for (const repository of rows) repositories.set(repository.id, repository);
+    if (rows.length < 100 || repositories.size === previousSize) return [...repositories.values()];
+  }
+}
+
+function getGithubPushHistory(handle, options) {
 
   return pushCache.get(handleKey(handle), async () => {
 
     const counts = {};
+    const seen = new Set();
+    let oldestEvent = null;
+    let eventCount = 0;
 
     for (let page = 1; page <= MAX_EVENT_PAGES; page += 1) {
       
@@ -33,17 +48,33 @@ function getGithubDailyPushes(handle, options) {
       );
 
       if (!Array.isArray(events)) throw new Error("Invalid GitHub events response");
+      eventCount += events.length;
 
       for (const event of events) {
-        if (event.type !== "PushEvent" || !event.created_at) continue;
         const date = toUTCDateString(event.created_at);
+        if (!date) continue;
+        if (!oldestEvent || date < oldestEvent) oldestEvent = date;
+        if (event.id != null && seen.has(event.id)) continue;
+        if (event.id != null) seen.add(event.id);
+        if (event.type !== "PushEvent") continue;
         if (date) counts[date] = (counts[date] || 0) + 1;
       }
 
       if (events.length < 100) break;
     }
-    return counts;
+    let from = getLastNDates(30)[0];
+    if (eventCount >= MAX_EVENT_PAGES * 100 && oldestEvent) {
+      const afterOldest = new Date(oldestEvent + "T00:00:00Z");
+      afterOldest.setUTCDate(afterOldest.getUTCDate() + 1);
+      const nextDay = toUTCDateString(afterOldest);
+      if (nextDay > from) from = nextDay;
+    }
+    return { counts, from };
   }, options);
+}
+
+async function getGithubDailyPushes(handle, options) {
+  return (await getGithubPushHistory(handle, options)).counts;
 }
 
 async function getGithubData(handle, options) {
@@ -52,7 +83,7 @@ async function getGithubData(handle, options) {
   const [profile, repositories, counts] = await Promise.all([
 
     fetchGithub(userPath),
-    fetchGithub(`${userPath}/repos?per_page=100&sort=updated`),
+    fetchRepositories(userPath),
     getGithubDailyPushes(handle, options),
     
   ]);
@@ -119,4 +150,4 @@ async function getGithubSubmissionCalendar(handle, days = 7) {
 
 }
 
-module.exports = { getGithubStats, getGithubSubmissionCalendar, getGithubDailyPushes };
+module.exports = { getGithubStats, getGithubSubmissionCalendar, getGithubDailyPushes, getGithubPushHistory };

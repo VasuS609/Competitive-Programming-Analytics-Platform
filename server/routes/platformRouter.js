@@ -1,9 +1,10 @@
 const router = require("express").Router();
 const rateLimit = require("express-rate-limit");
 const { getPlatformService } = require("../services/platformServices");
-const { parseSubmissionDays, normalizeStats } = require("../utils/helpers");
+const { parseSubmissionDays, normalizeStats, normalizeProblem } = require("../utils/helpers");
 const { syncPlatform } = require("../services/platformSyncService");
 const { validateHandleMiddleware } = require("../utils/validateHandle");
+const { canRefreshProvider } = require("../utils/providerAccess");
 const {handleKey} = require("../utils/helpers");
 
 function platformName(req) {
@@ -19,21 +20,32 @@ const syncRateLimit = rateLimit({
 
 const syncCooldown = new Map(); 
 const SYNC_COOLDOWN_MS = 60 * 1000;
+const SYNC_FAILURE_COOLDOWN_MS = 5000;
 
 function checkSyncCooldown(req, res, next) {
   const key = `${platformName(req)}:${handleKey(req.params.handle)}`;
 
-  const last = syncCooldown.get(key) || 0;
+  const availableAt = syncCooldown.get(key) || 0;
 
-  if (Date.now() - last < SYNC_COOLDOWN_MS) {
-    const retryAfter = Math.ceil((SYNC_COOLDOWN_MS - (Date.now() - last)) / 1000);
-
-    return res.status(429).json({
+  if (availableAt === Infinity) {
+    return res.set("Retry-After", "1").status(429).json({ error: "This profile is already refreshing." });
+  }
+  if (availableAt > Date.now()) {
+    const retryAfter = Math.ceil((availableAt - Date.now()) / 1000);
+    return res.set("Retry-After", String(retryAfter)).status(429).json({
       error: `This handle was synced recently. Please wait ${retryAfter}s before syncing again.`,
     });
 
   }
   next();
+}
+
+function releaseSync(key, delay) {
+  const availableAt = Date.now() + delay;
+  syncCooldown.set(key, availableAt);
+  setTimeout(() => {
+    if (syncCooldown.get(key) === availableAt) syncCooldown.delete(key);
+  }, delay).unref();
 }
 
 router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req, res, next) => {
@@ -46,12 +58,32 @@ router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req, res
   try {
 
     const data = await service(req.params.handle);
+    if (platform === "codeforces" && req.query.view === "summary") {
+      const { username, rank, rating, problemSolved, journey } = data;
+      return res.json({ platform, handle: username, username, rank, rating, problemSolved, journey });
+    }
     return res.json(normalizeStats(platform, data, req.params.handle));
 
   } catch (error) {
 
     return next({ status: error.status || 502, message: error.message || "Failed to fetch platform stats" });
 
+  }
+});
+
+router.get("/codeforces/problems/:handle", validateHandleMiddleware, async (req, res, next) => {
+  const page = Number(req.query.page ?? 1);
+  const size = Number(req.query.size ?? 10);
+  if (!Number.isSafeInteger(page) || page < 1 || ![10, 20].includes(size)) {
+    return res.status(400).json({ error: "Invalid problem page" });
+  }
+  try {
+    const { problems } = await getPlatformService("codeforces", "stats")(req.params.handle);
+    const current = Math.min(page, Math.max(1, Math.ceil(problems.length / size)));
+    const start = (current - 1) * size;
+    return res.json(problems.slice(start, start + size).map(normalizeProblem));
+  } catch (error) {
+    return next({ status: error.status || 502, message: error.message || "Failed to fetch solved problems" });
   }
 });
 
@@ -113,23 +145,35 @@ router.post(
   "/:platform/sync/:handle",
   
   syncRateLimit,
+  (req, res, next) => {
+    if (!canRefreshProvider(req)) {
+      return res.status(403).json({ error: "Profile refresh requires authorized access." });
+    }
+    next();
+  },
   validateHandleMiddleware,
   checkSyncCooldown,
   
   async (req, res, next) => {
 
     const key = `${platformName(req)}:${handleKey(req.params.handle)}`;
+    if (!getPlatformService(platformName(req), "stats")) {
+      return res.status(404).json({ error: "Platform is not supported" });
+    }
+    syncCooldown.set(key, Infinity);
 
     try {
 
       const result = await syncPlatform(req.params.handle, req.params.platform);
-      syncCooldown.set(key, Date.now());
+      releaseSync(key, SYNC_COOLDOWN_MS);
       return res.json(result);
 
     } catch (error) {
+      releaseSync(key, SYNC_FAILURE_COOLDOWN_MS);
 
       return next({
         status: error.status || 502,
+        retryAfter: error.retryAfter,
         message: error.message || "Failed to sync platform data",
       });
     }

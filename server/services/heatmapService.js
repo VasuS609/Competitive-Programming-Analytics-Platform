@@ -14,7 +14,7 @@ const GROUP_OF = Object.fromEntries(
 );
 const PLATFORMS = Object.keys(GROUP_OF);
 const CACHE_TTL = 10 * 60 * 1000;
-const cache = {};
+const cache = new Map();
 
 function bump(counts, date, amount) {
   if (date && amount > 0) counts[date] = (counts[date] || 0) + amount;
@@ -33,6 +33,9 @@ async function leetcodeCounts(handle) {
 
   const { getLCStats } = require("./leetcode/lcService");
   const { submissionCalendar } = await getLCStats(handle);
+  if (submissionCalendar == null) {
+    throw Object.assign(new Error("LeetCode submission history is unavailable"), { status: 502 });
+  }
   const { countLeetcodeSubmissions } = require("./leetcode/lcSubmissionsCalendar");
   return countLeetcodeSubmissions(submissionCalendar);
 
@@ -42,7 +45,7 @@ const defaultFetchers = {
 
   codeforces: (handle, range) => codeforcesCounts(handle, range),
   leetcode: (handle, range) => leetcodeCounts(handle, range),
-  github: (handle) => require("./github/githubService").getGithubDailyPushes(handle),
+  github: (handle) => require("./github/githubService").getGithubPushHistory(handle),
   
 };
 
@@ -79,13 +82,16 @@ function buildHeatmap(countsByPlatform, range, errors = {}) {
   const daily = dates.map((date) => {
     const platforms = {};
     const row = { date, total: 0, cp: 0, dsa: 0, dev: 0, platforms };
-    for (const [platform, counts] of Object.entries(countsByPlatform)) {
+    for (const [platform, source] of Object.entries(countsByPlatform)) {
+      if (source.from && date < source.from) row.partial = true;
+      const counts = source.counts || source;
       const count = Number(counts[date]) || 0;
       if (!count) continue;
       platforms[platform] = count;
       row[GROUP_OF[platform]] += count;
       row.total += count;
     }
+    if (Object.keys(errors).length) row.partial = true;
     for (const key of ["cp", "dsa", "dev", "total"]) totals[key] += row[key];
     return row;
   });
@@ -100,12 +106,22 @@ function buildHeatmap(countsByPlatform, range, errors = {}) {
   };
 }
 async function cachedCounts(platform, handle, range, fetchers) {
-  const key = `${platform}:${handleKey(handle)}:${range.from}:${range.to}:`;
-  const hit = cache[key];
-  if (hit && Date.now() < hit.expiresAt) return hit.counts;
-  const counts = await fetchers[platform](handle, range);
-  cache[key] = { counts, expiresAt: Date.now() + CACHE_TTL };
-  return counts;
+  const key = `${platform}:${handleKey(handle)}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() < hit.expiresAt) return hit.promise;
+
+  const entry = { expiresAt: Infinity };
+  entry.promise = Promise.resolve().then(() => fetchers[platform](handle, range)).then((counts) => {
+    entry.expiresAt = Date.now() + CACHE_TTL;
+    return counts;
+  }).catch((error) => {
+    if (cache.get(key) === entry) cache.delete(key);
+    throw error;
+  });
+  cache.delete(key);
+  cache.set(key, entry);
+  if (cache.size > 100) cache.delete(cache.keys().next().value);
+  return entry.promise;
 }
 async function getHeatmap(handles = {}, months = 3, { fetchers = defaultFetchers, now } = {}) {
   const range = getRange(months, now);
@@ -113,7 +129,9 @@ async function getHeatmap(handles = {}, months = 3, { fetchers = defaultFetchers
     .map((platform) => [platform, typeof handles[platform] === "string" ? handles[platform].trim() : ""])
     .filter(([, handle]) => handle);
   const results = await Promise.allSettled(
-    requested.map(([platform, handle]) => cachedCounts(platform, handle, range, fetchers)),
+    requested.map(([platform, handle]) => fetchers === defaultFetchers
+      ? cachedCounts(platform, handle, range, fetchers)
+      : fetchers[platform](handle, range)),
   );
   const countsByPlatform = {};
   const errors = {};
@@ -135,15 +153,11 @@ function levelFor(count, max) {
 }
 
 function invalidateHeatmapCache(platform, handle) {
-  if (platform) {
-    const prefix = `${platform}:${String(handle).trim().toLowerCase()}:`;
-    for (const key of Object.keys(cache)) {
-      if (key.startsWith(prefix)) delete cache[key];
+  for (const key of cache.keys()) {
+    const [cachedPlatform, cachedHandle] = key.split(":");
+    if ((!platform || cachedPlatform === platform) && (!handle || cachedHandle === handleKey(handle))) {
+      cache.delete(key);
     }
-    return;
-  }
-  for (const key of Object.keys(cache)) {
-    if (!handle || key.endsWith(`:${String(handle).trim().toLowerCase()}:`)) delete cache[key];
   }
 }
 

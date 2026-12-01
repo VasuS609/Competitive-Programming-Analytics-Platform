@@ -70,12 +70,16 @@ function buildMonths(daily) {
 
 function ActivityHeatmap({ data }) {
   const [hovered, setHovered] = useState(null);
+  const [selected, setSelected] = useState(null);
 
   const daily = data.daily;
+  const partial = daily.some((day) => day.partial);
   const months = useMemo(() => buildMonths(daily), [daily]);
   const max = useMemo(() => Math.max(1, ...daily.map((day) => day.total)), [daily]);
   const byDate = useMemo(() => Object.fromEntries(daily.map((day) => [day.date, day])), [daily]);
-  const hoveredDay = hovered ? byDate[hovered] : null;
+  const activeDate = hovered || selected;
+  const tabDate = byDate[selected] ? selected : daily[0]?.date;
+  const hoveredDay = byDate[activeDate];
   const hoveredEntries = hoveredDay ? Object.entries(hoveredDay.platforms) : [];
 
   return (
@@ -87,7 +91,9 @@ function ActivityHeatmap({ data }) {
         <div className="heatmap-legend" aria-hidden="true">
 
           <span>Fewer events</span>
+
           <i style={{ background: `linear-gradient(90deg, ${LEVEL_COLORS.join(", ")})` }} />
+         
           <span>More events</span>
         </div>
 
@@ -122,21 +128,33 @@ function ActivityHeatmap({ data }) {
                       <button
                         type="button"
                         key={date}
-                        className={`heatmap-cell level-${level}${hovered === date ? " hovered" : ""}`}
+                        className={`heatmap-cell level-${level}${activeDate === date ? " hovered" : ""}`}
+                        tabIndex={tabDate === date ? 0 : -1}
+                        data-date={date}
                         data-level={level}
+                        data-partial={Boolean(day.partial)}
                         style={{ background: LEVEL_COLORS[level] }}
                         title={`${day.total} event${day.total === 1 ? "" : "s"} on ${formatLong(date)}`}
-                        aria-label={`${day.total} events on ${formatLong(date)}`}
+                        aria-label={`${day.total} observed events on ${formatLong(date)}${day.partial ? ", incomplete data" : ""}`}
                         onMouseEnter={() => setHovered(date)}
-                        onFocus={() => setHovered(date)}
+                        onFocus={() => { setHovered(null); setSelected(date); }}
+                        onClick={() => setSelected(date)}
                         onMouseLeave={() => setHovered(null)}
-                        onBlur={() => setHovered(null)}
+                        onKeyDown={(event) => {
+                          const offset = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[event.key];
+                          if (!offset) return;
+                          event.preventDefault();
+                          const target = new Date(`${date}T00:00:00Z`);
+                          target.setUTCDate(target.getUTCDate() + offset);
+                          const next = target.toISOString().slice(0, 10);
+                          event.currentTarget.closest(".heatmap-scroll").querySelector(`[data-date="${next}"]`)?.focus();
+                        }}
                       />
                     );
                   })}
                 </div>
               </div>
-            ))}hel
+            ))}
           </div>
         </div>
       </div>
@@ -144,7 +162,7 @@ function ActivityHeatmap({ data }) {
         <strong>
           {hoveredDay
             ? `${formatLong(hoveredDay.date)} - ${hoveredDay.total} event${hoveredDay.total === 1 ? "" : "s"}`
-            : `${data.totals.total} events on ${data.activeDays} active days`}
+            : `${data.totals.total} ${partial ? "observed " : ""}events on ${data.activeDays} active days`}
         </strong>
         {hoveredDay ? (
           hoveredEntries.length ? (
@@ -154,12 +172,13 @@ function ActivityHeatmap({ data }) {
               </span>
             ))
           ) : (
-            <span>No activity</span>
+            <span>{hoveredDay.partial ? "Activity data is incomplete for this day" : "No activity"}</span>
           )
         ) : (
           <>
-            <span>Current streak - {data.streak.current} {data.streak.current === 1 ? "day" : "days"}</span>
-            <span>Longest streak - {data.streak.longest} {data.streak.longest === 1 ? "day" : "days"}</span>
+            <span>Current observed streak - {data.streak.current} {data.streak.current === 1 ? "day" : "days"}</span>
+            <span>Longest observed streak - {data.streak.longest} {data.streak.longest === 1 ? "day" : "days"}</span>
+            {partial && <span>Some days have incomplete provider coverage.</span>}
           </>
         )}
       </div>

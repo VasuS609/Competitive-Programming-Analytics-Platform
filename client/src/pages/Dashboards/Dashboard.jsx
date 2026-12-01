@@ -1,9 +1,10 @@
-import { useState } from "react";
-import HomeDashboard from "./HomeDashboard";
-import ProgressDashboard from "./progress/ProgressDashboard";
+import { lazy, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useProfile } from "../../context/useProfile";
 import { SUPPORTED_PLATFORMS } from "../../config/platforms";
+
+const HomeDashboard = lazy(() => import("./HomeDashboard"));
+const ProgressDashboard = lazy(() => import("./progress/ProgressDashboard"));
 
 function ProfileForm({ activePlatform, handles, setActivePlatform, setHandle }) {
  

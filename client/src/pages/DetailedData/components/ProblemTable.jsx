@@ -1,13 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { request } from "../../../api";
 
-function ProblemTable({ platform, problems, totalSolved, heading = "Solved problems" }) {
+function ProblemTable({ platform, handle, refreshedAt, problems, totalSolved, heading = "Solved problems" }) {
     
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const pageCount = Math.max(1, Math.ceil(problems.length / pageSize));
+    const remote = platform === "codeforces";
+    const totalRows = remote ? totalSolved ?? 0 : problems.length;
+    const pageCount = Math.max(1, Math.ceil(totalRows / pageSize));
     const currentPage = Math.min(page, pageCount);
 
-    const visibleProblems = problems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const [result, setResult] = useState(null);
+    const [revision, setRevision] = useState(0);
+    const path = `/codeforces/problems/${encodeURIComponent(handle)}?page=${currentPage}&size=${pageSize}`;
+    const requestKey = JSON.stringify([path, refreshedAt, revision]);
+    useEffect(() => {
+        if (!remote || !totalRows) return;
+        const controller = new AbortController();
+        request(path, { signal: controller.signal }).then((rows) => {
+            if (!Array.isArray(rows)) throw new Error("The API returned an invalid problem page");
+            if (!controller.signal.aborted) setResult({ key: requestKey, rows });
+        }).catch((error) => {
+            if (!controller.signal.aborted) setResult({ key: requestKey, error });
+        });
+        return () => controller.abort();
+    }, [path, remote, requestKey, totalRows]);
+
+    const currentResult = result?.key === requestKey ? result : null;
+    const visibleProblems = remote ? currentResult?.rows || [] :
+        problems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     return <section className="table-panel">
 
@@ -34,7 +55,14 @@ function ProblemTable({ platform, problems, totalSolved, heading = "Solved probl
             </p>
 
         )}
-        {!problems.length ? <p className="muted">Problem details are not available for this platform.</p> : <>
+        {!totalRows ? <p className="muted">Problem details are not available for this platform.</p> : <>
+            {remote && !currentResult && <p className="muted" role="status">Loading solved problems…</p>}
+            {currentResult?.error && (
+                <div role="alert">
+                    {currentResult.error.message}
+                    <button type="button" onClick={() => setRevision((value) => value + 1)}>Retry problems</button>
+                </div>
+            )}
 
             <div className="problem-list">{visibleProblems.map((problem, index) => {
                 

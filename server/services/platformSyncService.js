@@ -1,9 +1,5 @@
 const { getPlatformService, getSupportedPlatforms } = require("./platformServices");
 
-// TODO: Add per-user authentication before exposing sync to the public internet.
-// Until then sync is protected only by the rate limiter + per-handle cooldown
-// defined in index.js.
-
 async function syncPlatform(handle, platform) {
   const normalizedPlatform = String(platform).trim().toLowerCase();
   const normalizedHandle = String(handle).trim();

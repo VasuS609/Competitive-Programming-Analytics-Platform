@@ -1,4 +1,4 @@
-function createTtlCache({ ttlMs = 10 * 60 * 1000, maxEntries = 100 } = {}) {
+function createTtlCache({ ttlMs = 10 * 60 * 1000, maxEntries = 100, shouldCache = () => true } = {}) {
   const values = new Map();
   const pending = new Map();
 
@@ -11,11 +11,11 @@ function createTtlCache({ ttlMs = 10 * 60 * 1000, maxEntries = 100 } = {}) {
     if (!forceRefresh && previous?.expiresAt > Date.now()) return previous.value;
 
     let request;
-    request = Promise.resolve().then(load).then((value) => {
+    request = Promise.resolve().then(() => load(previous?.value)).then((value) => {
 
       if (pending.get(key) === request) {
         values.delete(key);
-        values.set(key, { value, expiresAt: Date.now() + ttlMs });
+        if (shouldCache(value)) values.set(key, { value, expiresAt: Date.now() + ttlMs });
         if (values.size > maxEntries) values.delete(values.keys().next().value);
       }
       return value;

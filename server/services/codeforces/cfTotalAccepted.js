@@ -4,20 +4,43 @@ const { getLastNDates, safeDay, safeDate } = require("../../utils/dates");
 const { handleKey } = require("../../utils/helpers");
 const { createTtlCache } = require("../../utils/ttlCache");
 const cache = createTtlCache();
+const PAGE_SIZE = 1000;
 
 function fetchSubmissions(handle, options) {
-  return cache.get(handleKey(handle), async () => {
-    const body = await fetchJson(
-      `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}`,
-      {
-        validate(body) {
-          if (body?.status !== "OK" || !Array.isArray(body.result)) {
-            throw Object.assign(new Error(body?.comment || "Invalid Codeforces submission response"), { status: 502 });
-          }
+  return cache.get(handleKey(handle), async (previous = []) => {
+    const previousIds = new Set(previous.map(({ id }) => id).filter((id) => id != null));
+    const seen = new Set();
+    const submissions = [];
+    for (let from = 1; ; from += PAGE_SIZE) {
+      const body = await fetchJson(
+        `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=${from}&count=${PAGE_SIZE}`,
+        {
+          validate(body) {
+            if (body?.status !== "OK" || !Array.isArray(body.result)) {
+              throw Object.assign(new Error(body?.comment || "Invalid Codeforces submission response"), { status: 502 });
+            }
+          },
         },
-      },
-    );
-    return body.result;
+      );
+      const start = submissions.length;
+      let overlaps = false;
+      for (const row of body.result) {
+        if (row.id != null) {
+          if (seen.has(row.id)) continue;
+          seen.add(row.id);
+          overlaps ||= previousIds.has(row.id);
+        }
+        submissions.push(row);
+      }
+      if (body.result.length < PAGE_SIZE || overlaps) break;
+      if (submissions.length === start) {
+        throw Object.assign(new Error("Codeforces did not advance submission pagination"), { status: 502 });
+      }
+    }
+    if (previousIds.size && submissions.some(({ id }) => previousIds.has(id))) {
+      submissions.push(...previous.filter(({ id }) => id != null && !seen.has(id)));
+    }
+    return submissions;
   }, options);
 }
 

@@ -2,6 +2,7 @@ const router = require("express").Router();
 const { validateHandle } = require("../utils/validateHandle");
 const { range } = require("../services/metrics/config");
 const { getProgress } = require("../services/metrics/progress");
+const { canRefreshProvider } = require("../utils/providerAccess");
 
 function plainObject(value) {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
@@ -22,7 +23,8 @@ router.post("/progress", async (req, res, next) => {
     }
     handles[platform] = validateHandle(handle);
   }
-  res.json(await getProgress(handles, weeks));
+  res.set("Cache-Control", "private, no-store");
+  res.json(await getProgress(handles, weeks, { allowGithubToken: canRefreshProvider(req) }));
 });
 
 module.exports = router;
