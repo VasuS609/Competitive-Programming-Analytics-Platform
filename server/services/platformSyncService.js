@@ -38,7 +38,7 @@ async function syncPlatform(handle, platform) {
   return {
     platform: normalizedPlatform,
     handle: normalizedHandle,
-    syncedCount: problems.length,
+    syncedCount: normalizedPlatform === "github" ? stats.repositories.length : problems.length,
     totalSolved: stats.problemSolved ?? stats.totalSolved ?? problems.length,
     problems,
     syncedAt: new Date().toISOString(),

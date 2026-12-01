@@ -94,7 +94,7 @@ function DetailedDashboard({ handle, title, platform }) {
             <ProblemTable
             
                 platform={platform}
-                problems={data.problems || []}
+                problems={platform === "github" ? data.repositories || [] : data.problems || []}
                 totalSolved={data.totalSolved ?? data.problemSolved}
                 heading={{ github: "Repositories", leetcode: "Recently solved problems" }[platform] || "Solved problems"}
 

@@ -8,6 +8,7 @@ Use Node.js 20.19+ on the 20.x release line, or Node.js 22.12+.
 
 ```sh
 npm ci
+npm install
 npm run dev
 ```
 
