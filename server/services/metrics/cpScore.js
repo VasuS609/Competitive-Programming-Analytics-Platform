@@ -4,15 +4,17 @@ const { cp, calendar } = require("./config");
 const { calendarDays, weekly } = require("./weekly");
 
 function ratingPoints(problemRating, currentRating) {
+
   if (![problemRating, currentRating].every(r => Number.isFinite(r) && r > 0)) return cp.unratedPoints;
   const difference = problemRating - currentRating;
+
   if (difference < -cp.near) return cp.belowPoints;
   if (difference <= cp.near) return cp.nearPoints;
   if (difference <= cp.stretch) return cp.stretchPoints;
   return cp.abovePoints;
 }
 
-// Rating history is the normalized array returned by fetchRatingHistory.
+
 function ratingExtras(history, from, to) {
   if (!Array.isArray(history)) return { contests: null, ratingTrend: null };
   const start = new Date(to.slice(0, 7) + "-01T00:00:00Z");
@@ -24,6 +26,7 @@ function ratingExtras(history, from, to) {
     months.set(toUTCDateString(month).slice(0, 7), 0);
     month.setUTCMonth(month.getUTCMonth() + 1);
   }
+  
   const ratingTrend = [];
   const seen = new Set();
   for (const entry of history) {

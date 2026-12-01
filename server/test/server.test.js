@@ -23,6 +23,31 @@ test("server module loads without MODULE_NOT_FOUND", () => {
   assert.ok(app, "app should be truthy");
 });
 
+test("development accepts the default Vite origin without an environment file", async (t) => {
+  const { execFile } = require("node:child_process");
+  const { promisify } = require("node:util");
+  const script = `
+    require("dotenv").config = () => ({});
+    delete process.env.CLIENT_ORIGIN;
+    process.env.NODE_ENV = "development";
+    const server = require("./index").listen(0, "127.0.0.1", async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/health", {
+          headers: { Origin: "http://localhost:5173" },
+        });
+        require("node:assert/strict").equal(response.status, 200);
+        require("node:assert/strict").equal(response.headers.get("access-control-allow-origin"), "http://localhost:5173");
+      } catch (error) {
+        console.error(error);
+        process.exitCode = 1;
+      } finally {
+        server.close();
+      }
+    });
+  `;
+  await promisify(execFile)(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, "..") });
+});
+
 test("route files can all be required", () => {
   assert.ok(require("../routes/platformRouter"), "platformRouter");
   assert.ok(require("../routes/graphs"), "graphs");

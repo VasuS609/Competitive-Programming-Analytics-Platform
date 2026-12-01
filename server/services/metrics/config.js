@@ -12,7 +12,6 @@ module.exports = {
   goals: { dsa: 12, cp: 8, dev: 10 },
   // Visible calendar weeks, including the current week.
   range: { defaultWeeks: 8, minWeeks: 1, maxWeeks: 12 },
-  // GitHub connections allow 100 nodes per page. Detect repository truncation
-  // by comparing the returned groups with GitHub's total repository count.
+  // GitHub-specific configuration.
   github: { pageSize: 100, maxRepositories: 25 },
 };

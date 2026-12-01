@@ -10,12 +10,12 @@ const PORT = process.env.PORT || 5000;
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
-const rawOrigin = process.env.CLIENT_ORIGIN;
+const origins = (process.env.CLIENT_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean);
 let allowedOrigins;
 
-if (rawOrigin) {
+if (origins.length) {
   
-  allowedOrigins = rawOrigin.split(",").map((o) => o.trim()).filter(Boolean);
+  allowedOrigins = origins;
 
 } else if (IS_PROD) {
 
@@ -25,7 +25,7 @@ if (rawOrigin) {
   );
   process.exit(1);
 } else {
-  allowedOrigins = process.get;
+  allowedOrigins = ["http://localhost:5173"];
 }
 
 app.use(

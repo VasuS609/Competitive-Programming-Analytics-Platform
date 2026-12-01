@@ -2,9 +2,6 @@ const { getLastNDates, safeDay } = require("../utils/dates");
 const { getLeetcodeSubmissionCalendar } = require("./leetcode/lcSubmissionsCalendar");
 const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
 
-// createActivity builds the canonical activity response shape:
-// { range, totals, daily: [{ date, submissions, acceptedSubmissions?,
-//   acceptedProblems?, nonAcceptedSubmissions?, nonAcceptedByTag? }] }
 function createActivity(days, daily, acceptedAvailable = false) {
   const dates = getLastNDates(days);
   const rows = dates.map((date) => ({
@@ -32,8 +29,11 @@ function createActivity(days, daily, acceptedAvailable = false) {
 async function getCodeforcesActivity(handle, days = 7) {
   const submissions = await fetchSubmissions(handle);
   const daily = {};
+
   submissions.forEach((submission) => {
+
     if (!submission.problem || !submission.creationTimeSeconds) return;
+
     const date = safeDay(submission.creationTimeSeconds);
     if (!date) return;
     if (!daily[date]) {
@@ -45,15 +45,21 @@ async function getCodeforcesActivity(handle, days = 7) {
         nonAcceptedByTag: {},
       };
     }
+
     daily[date].submissions += 1;
+
     if (submission.verdict === "OK") {
+
       daily[date].acceptedSubmissions += 1;
       daily[date].acceptedProblemIds.push(`${submission.problem.contestId}:${submission.problem.index}`);
+
     } else {
+
       daily[date].nonAcceptedSubmissions += 1;
       for (const tag of submission.problem.tags || []) {
         daily[date].nonAcceptedByTag[tag] = (daily[date].nonAcceptedByTag[tag] || 0) + 1;
       }
+
     }
   });
 
@@ -61,15 +67,19 @@ async function getCodeforcesActivity(handle, days = 7) {
 }
 
 async function getLeetcodeActivity(handle, days = 7) {
+
   const calendar = await getLeetcodeSubmissionCalendar(handle, days);
   const daily = Object.fromEntries(calendar.map(({ date, count }) => [date, { submissions: count }]));
   return createActivity(days, daily);
+
 }
 
 async function getGithubActivity(handle, days = 7) {
+
   const { getGithubDailyPushes } = require("./github/githubService");
   const counts = await getGithubDailyPushes(handle);
   const daily = {};
+  
   for (const [date, count] of Object.entries(counts)) {
     if (count > 0) daily[date] = { submissions: count };
   }
