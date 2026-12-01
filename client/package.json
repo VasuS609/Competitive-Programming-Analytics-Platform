@@ -4,31 +4,31 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "next dev --port 5173 --hostname localhost",
+    "build": "next build",
+    "start": "next start --port 3000",
     "lint": "eslint .",
-    "test": "node --test",
-    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.check.json",
-    "preview": "vite preview"
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/*.test.js",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "competitive-programming-dashboard": "file:..",
+    "next": "^16.2.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.4",
     "recharts": "^3.10.1",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^22.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "@vitejs/plugin-react": "^6.1.0",
-    "eslint": "^10.9.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.4",
     "globals": "^17.11.0",
     "typescript": "5.9.3",
-    "vite": "^8.2.2"
+    "typescript-eslint": "^8.0.0"
   }
 }

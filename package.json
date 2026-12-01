@@ -2,14 +2,16 @@
   "name": "competitive-programming-dashboard",
   "version": "1.0.0",
   "description": "A full-stack dashboard to track competitive programming practice, pull live Codeforces stats, log daily solves, and visualize rating progress over time.",
-  "main": "server/index.js",
+  "main": "server/dist/index.js",
   "scripts": {
-    "start": "node server/index.js",
+    "start": "concurrently -k \"npm run start --prefix server\" \"npm run start --prefix client\"",
     "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "test": "npm test --prefix server && npm test --prefix client",
-    "typecheck": "npm run typecheck --prefix client",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client",
     "postinstall": "npm run install:all",
-    "install:all": "npm --prefix server ci && npm --prefix client ci"
+    "install:all": "npm --prefix server ci && npm --prefix client ci",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "lint": "npm run lint --prefix client"
   },
   "repository": {
     "type": "git",

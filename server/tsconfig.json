@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleDetection": "force",
+    "allowJs": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmitOnError": true
+  },
+  "include": ["index.ts", "routes/**/*.ts", "services/**/*.ts", "utils/**/*.ts", "test/**/*.js"],
+  "exclude": ["node_modules", "dist"]
+}

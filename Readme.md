@@ -1,6 +1,6 @@
 # Competitive Programming Analytics Platform
 
-A React dashboard for Codeforces, LeetCode, and GitHub profiles. It shows solved problems, contest ratings, submission history, and an activity heatmap. The Express API fetches public platform data and caches it in memory. Saved profile handles and display preferences live in the browser.
+A Next.js App Router dashboard for Codeforces, LeetCode, and GitHub profiles. The dashboard and Express API are written in TypeScript. It shows solved problems, contest ratings, submission history, and an activity heatmap. The Express API fetches public platform data and caches it in memory. Saved profile handles and display preferences live in the browser.
 
 ## Run locally
 
@@ -8,13 +8,16 @@ Use Node.js 20.19+ on the 20.x release line, 22.13+ on the 22.x release line, or
 
 ```sh
 npm ci
-npm install
 npm run dev
 ```
 
-Open [the dashboard](http://localhost:5173) and add your handles. The API runs on port 5000. No database, API keys, or environment files are required for local development.
+Open [the dashboard](http://localhost:5173) and add your handles. The API runs on port 5000. Next.js runs on the same local URL the dashboard used before migration, so this browser can reuse its saved profiles and goals. No database, API keys, or environment files are required for local development.
 
-Copy `server/.env.example` to `server/.env` or `client/.env.example` to `client/.env` to override the defaults. At the repository root, `npm start` runs the API. For a production client build, run `npm run build --prefix client`. Set `CLIENT_ORIGIN` for the API in production and set `VITE_API_URL` before building the client.
+Copy `server/.env.example` to `server/.env` or `client/.env.example` to `client/.env.local` to override the defaults.
+
+`npm run build` builds the API and the Next.js app. `npm start` runs both production builds, with Next.js on port 3000 and the API on port 5000 by default. Set `NODE_ENV=production` on the API and set `CLIENT_ORIGIN` to the deployed dashboard origin.
+
+Production client requests use same-origin `/api` through a Next.js rewrite by default. Set `API_ORIGIN` before building when the Express API is hosted at another origin. Set `NEXT_PUBLIC_API_URL` before building if the browser should connect directly to a different API URL.
 
 ## Provider access
 
@@ -27,8 +30,8 @@ When a manually configured `GITHUB_TOKEN` expires, replace it in the server envi
 ```sh
 npm test
 npm run typecheck
-npm run lint --prefix client
-npm run build --prefix client
+npm run lint
+npm run build
 ```
 
 ## Activity coverage
