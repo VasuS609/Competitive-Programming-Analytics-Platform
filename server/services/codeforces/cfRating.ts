@@ -13,6 +13,7 @@ type RatingContest = {
 };
 
 async function fetchRatingHistory(handle: string) {
+
   const body = await typedFetchJson<{ status: string; result: RatingContest[] }>(
     `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`,
     {
@@ -23,6 +24,7 @@ async function fetchRatingHistory(handle: string) {
         }
       },
     },
+
   );
 
   return body.result.map((contest: RatingContest) => ({

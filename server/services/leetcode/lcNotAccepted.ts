@@ -1,7 +1,10 @@
 const { getLCStats } = require("./lcService");
 const { getLastNDates, safeDate, safeDay } = require("../../utils/dates");
+import type { LeetCodeSubmission } from "../../types";
 
-function normalize(submission) {
+type LeetCodeStats = { recentSubmissions?: LeetCodeSubmission[] };
+
+function normalize(submission: LeetCodeSubmission) {
   const timestamp = Number(submission.timestamp);
 
   return {
@@ -19,19 +22,20 @@ function normalize(submission) {
   };
 }
 
-async function getLCNotAcceptedSubmissions(handle, days = 7) {
+async function getLCNotAcceptedSubmissions(handle: string, days = 7) {
   const dates = new Set(getLastNDates(days));
-  const stats = await getLCStats(handle);
+  const stats: LeetCodeStats = await getLCStats(handle);
   return (stats.recentSubmissions || [])
-    .filter((submission) => submission.statusDisplay !== "Accepted" &&
+    .filter((submission: LeetCodeSubmission) => submission.statusDisplay !== "Accepted" &&
       dates.has(safeDay(submission.timestamp)))
     .map(normalize);
 }
 
-async function getLCNotAcceptedActivity(handle, days = 7) {
+async function getLCNotAcceptedActivity(handle: string, days = 7) {
   const rows = await getLCNotAcceptedSubmissions(handle, days);
   const daily: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
   for (const row of rows) {
+    if (!row.date) continue;
     const entry = daily[row.date] || { submissions: 0, accepted: 0, nonAccepted: 0 };
     entry.submissions += 1;
     entry.nonAccepted += 1;

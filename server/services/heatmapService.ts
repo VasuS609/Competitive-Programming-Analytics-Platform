@@ -33,7 +33,7 @@ async function codeforcesCounts(handle: string): Promise<Counts> {
   const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
   const counts: Counts = {};
   for (const submission of await fetchSubmissions(handle)) {
-    bump(counts, safeDay(submission.creationTimeSeconds), 1);
+    bump(counts, safeDay(submission.creationTimeSeconds ?? Number.NaN), 1);
   }
   return counts;
 }

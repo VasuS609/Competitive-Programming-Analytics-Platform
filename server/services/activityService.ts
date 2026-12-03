@@ -48,7 +48,7 @@ async function getCodeforcesActivity(handle: string, days = 7) {
     const verdict = classifyVerdict(submission.verdict);
     if (verdict === "ignored") return;
 
-    const date = safeDay(submission.creationTimeSeconds);
+    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
     if (!date) return;
     if (!daily[date]) {
       daily[date] = {

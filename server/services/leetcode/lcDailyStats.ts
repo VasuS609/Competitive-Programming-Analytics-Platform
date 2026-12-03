@@ -48,12 +48,13 @@ let client: LCClient | null = null;
 async function getLeetcodeDailyStats(handle: string, days = 7) {
   const { LeetCode } = require("leetcode-query");
   const { getLCStats } = require("./lcService");
-  client = client || new LeetCode();
+  const activeClient: LCClient = client ?? new LeetCode();
+  client = activeClient;
   const stats: { recentSubmissionList?: LeetCodeSubmission[] | null; submissionCalendar?: string | Record<string, unknown> | null } =
     await getLCStats(handle);
   let acList: LeetCodeSubmission[];
   try {
-    const response: unknown = await client.graphql({ query: RECENT_AC_QUERY, variables: { username: handle, limit: 100 } });
+    const response: unknown = await activeClient.graphql({ query: RECENT_AC_QUERY, variables: { username: handle, limit: 100 } });
     const data = isRecord(response) && isRecord(response.data) ? response.data : {};
     acList = Array.isArray(data.recentAcSubmissionList)
       ? data.recentAcSubmissionList as LeetCodeSubmission[]

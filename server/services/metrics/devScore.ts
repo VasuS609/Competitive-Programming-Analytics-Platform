@@ -42,7 +42,7 @@ function devScore(
       const week = monday(day.date);
       if (repository) {
         if (!repositories.has(week)) repositories.set(week, new Set());
-        repositories.get(week).add(repository);
+        repositories.get(week)?.add(repository);
       } else {
         unknownRepositories.add(week);
       }

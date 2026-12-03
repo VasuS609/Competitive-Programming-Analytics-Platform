@@ -84,9 +84,9 @@ function cpScore(
   
   let upsolved = 0;
   const ordered = [...(submissions ?? [])].sort((a,b) =>
-    a.creationTimeSeconds - b.creationTimeSeconds || a.id - b.id);
+    Number(a.creationTimeSeconds) - Number(b.creationTimeSeconds) || (a.id ?? 0) - (b.id ?? 0));
   for (const submission of ordered) {
-    const date = safeDay(submission.creationTimeSeconds);
+    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
     if (!date || date > coverage.to) continue;
     const day = days.get(date);
     if (day) { day.activeDay = true; day.points ??= 0; }

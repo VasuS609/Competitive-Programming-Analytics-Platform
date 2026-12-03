@@ -24,8 +24,8 @@ export type CodeforcesProblem = {
 };
 
 export type CodeforcesSubmission = {
-  id: number;
-  creationTimeSeconds: number;
+  id?: number;
+  creationTimeSeconds?: number;
   verdict?: string;
   problem?: CodeforcesProblem;
   contestId?: number;
@@ -34,7 +34,9 @@ export type CodeforcesSubmission = {
 };
 
 export function isCodeforcesSubmission(value: unknown): value is CodeforcesSubmission {
-  if (!isRecord(value) || typeof value.id !== "number" || typeof value.creationTimeSeconds !== "number") return false;
+  if (!isRecord(value) ||
+      (value.creationTimeSeconds !== undefined && typeof value.creationTimeSeconds !== "number")) return false;
+  if (value.id !== undefined && typeof value.id !== "number") return false;
   if (value.problem !== undefined && !isRecord(value.problem)) return false;
   return true;
 }

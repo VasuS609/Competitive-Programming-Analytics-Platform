@@ -17,25 +17,34 @@ type CFResponse<T> = { status: string; result: T[]; comment?: string };
 type CFProfile = { handle: string; rank?: string; rating?: number };
 
 function validateCFResponse(body: unknown): void {
+
   if (!isRecord(body) || body.status !== "OK" || !Array.isArray(body.result)) {
     const comment = isRecord(body) && typeof body.comment === "string" ? body.comment : undefined;
     throw Object.assign(new Error(comment || "Codeforces API error"), { status: 502 });
   }
+
 }
 
 async function fetchCFJson<T>(url: string): Promise<CFResponse<T>> {
+
   return fetchJson<CFResponse<T>>(url, { validate: validateCFResponse });
+
 }
 
 function getFirstSolves(submissions: CodeforcesSubmission[]): Map<string, CodeforcesSubmission> {
   const first = new Map<string, CodeforcesSubmission>();
+
   for (const submission of submissions) {
+
     if (submission.verdict !== "OK" || !submission.problem) continue;
+
     const problem = submission.problem;
+
     if (typeof problem.contestId !== "number" || typeof problem.index !== "string" || typeof problem.name !== "string") continue;
     const key = `${problem.contestId}-${problem.index}`;
     const previous = first.get(key);
-    if (!previous || submission.creationTimeSeconds < previous.creationTimeSeconds) {
+
+    if (!previous || Number(submission.creationTimeSeconds) < Number(previous.creationTimeSeconds)) {
       first.set(key, submission);
     }
   }
@@ -45,11 +54,13 @@ function getFirstSolves(submissions: CodeforcesSubmission[]): Map<string, Codefo
 // All dates are stored and returned as UTC (YYYY-MM-DD).
 function buildSolveActivity(firstSolves: Map<string, CodeforcesSubmission>) {
   const daily: Record<string, number> = {};
+
   for (const submission of firstSolves.values()) {
-    const date = safeDay(submission.creationTimeSeconds);
+    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
     if (!date) continue;
     daily[date] = (daily[date] || 0) + 1;
   }
+
   return {
     daily: Object.entries(daily).map(([date, solved]) => ({ date, solved })),
     summary: { total: firstSolves.size },
@@ -58,6 +69,7 @@ function buildSolveActivity(firstSolves: Map<string, CodeforcesSubmission>) {
 
 function analyzeWeakTopics(submissions: CodeforcesSubmission[]) {
   const stats: Record<string, { tag: string; failed: number }> = {};
+
   for (const submission of submissions) {
     if (!submission.problem || classifyVerdict(submission.verdict) !== "notAccepted") continue;
     for (const tag of submission.problem.tags || []) {

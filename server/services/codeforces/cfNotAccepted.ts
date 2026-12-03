@@ -8,8 +8,8 @@ function toSubmission(submission: CodeforcesSubmission) {
   return {
     id: submission.id,
 
-    date: safeDay(submission.creationTimeSeconds),
-    time: safeDate(submission.creationTimeSeconds),
+    date: safeDay(submission.creationTimeSeconds ?? Number.NaN),
+    time: safeDate(submission.creationTimeSeconds ?? Number.NaN),
 
     contestId: problem.contestId ?? null,
     index: problem.index ?? null,
@@ -29,7 +29,7 @@ async function getCFNotAcceptedSubmissions(handle: string, days = 7) {
 
   return (await fetchSubmissions(handle))
     .filter((submission: CodeforcesSubmission) => {
-      const date = safeDay(submission.creationTimeSeconds);
+      const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
       return Boolean(submission.problem && classifyVerdict(submission.verdict) === "notAccepted" &&
         date && dates.has(date));
     })

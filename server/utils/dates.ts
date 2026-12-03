@@ -18,7 +18,7 @@ function getLastNDates(n: number) {
   return dates;
 }
 
-function toUTCDateString(value: unknown) {
+function toUTCDateString(value: unknown): string | null {
 
   if (typeof value === "string" && /^\d{4}-\d{1,2}-\d{1,2}$/.test(value)) {
 
@@ -38,7 +38,13 @@ function toUTCDateString(value: unknown) {
 
   if (value == null) return null;
 
-  const date = new Date(value as string | number | Date);
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return value.toISOString().slice(0, 10);
+  }
+  if (typeof value !== "string" && typeof value !== "number") return null;
+
+  const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) return null;
 
@@ -55,7 +61,7 @@ function buildCalendar(counts: Record<string, number>, days = 7) {
 //------------------Safedate -------------------------------------
 const MIN_TS = 1230768000; 
 
-function safeDate(seconds: number) {
+function safeDate(seconds: number | string | null | undefined) {
   if (seconds === null || seconds === undefined) return null;
 
   const s = Number(seconds);
@@ -69,7 +75,7 @@ function safeDate(seconds: number) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function safeDay(seconds: number) {
+function safeDay(seconds: number | string | null | undefined) {
   const iso = safeDate(seconds);
   return iso ? iso.slice(0, 10) : null;
 }

@@ -29,7 +29,7 @@ function codeforcesJourney(submissions: CodeforcesSubmission[], firstSolves: Map
   }
   const solves = [...firstSolves.values()].filter((row): row is CodeforcesSubmission & { problem: NonNullable<CodeforcesSubmission["problem"]> } =>
     Boolean(row.problem && safeDay(row.creationTimeSeconds)))
-    .sort((a, b) => a.creationTimeSeconds - b.creationTimeSeconds || a.id - b.id);
+    .sort((a, b) => Number(a.creationTimeSeconds) - Number(b.creationTimeSeconds) || (a.id ?? 0) - (b.id ?? 0));
   if (earliest && earliest !== solves[0]) {
     events.push(milestone("submission", safeDay(earliest.creationTimeSeconds), "First submission",
       earliest.problem?.name

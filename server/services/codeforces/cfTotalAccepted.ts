@@ -42,7 +42,7 @@ function fetchSubmissions(handle: string, options?: RefreshOptions): Promise<Cod
         throw Object.assign(new Error("Codeforces did not advance submission pagination"), { status: 502 });
       }
     }
-    if (previousIds.size && submissions.some(({ id }) => previousIds.has(id))) {
+    if (previousIds.size && submissions.some(({ id }) => id !== undefined && previousIds.has(id))) {
       submissions.push(...previous.filter(({ id }) => id != null && !seen.has(id)));
     }
     return submissions;
@@ -54,8 +54,8 @@ function toSubmission(submission: CodeforcesSubmission) {
   return {
     id: submission.id,
     
-    date: safeDay(submission.creationTimeSeconds),
-    time: safeDate(submission.creationTimeSeconds),
+    date: safeDay(submission.creationTimeSeconds ?? Number.NaN),
+    time: safeDate(submission.creationTimeSeconds ?? Number.NaN),
     
     contestId: problem.contestId ?? null,
     index: problem.index ?? null,
@@ -77,7 +77,8 @@ async function getCFAcceptedSubmissions(handle: string, days = 7, opts: RefreshO
       (submission) =>
         submission.verdict === "OK" &&
         submission.problem &&
-        Boolean(safeDay(submission.creationTimeSeconds) && dates.has(safeDay(submission.creationTimeSeconds)!)),
+        Boolean(safeDay(submission.creationTimeSeconds ?? Number.NaN) &&
+          dates.has(safeDay(submission.creationTimeSeconds ?? Number.NaN)!)),
     )
     .map(toSubmission);
 }
