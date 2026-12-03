@@ -6,9 +6,11 @@ const { syncPlatform } = require("../services/platformSyncService");
 const { validateHandleMiddleware } = require("../utils/validateHandle");
 const { canRefreshProvider } = require("../utils/providerAccess");
 const {handleKey} = require("../utils/helpers");
+import type { NextFunction, Request, Response } from "express";
+import { errorDetails, isRecord } from "../types";
 
-function platformName(req) {
-  return req.params.platform.toLowerCase();
+function platformName(req: Request): string {
+  return String(req.params.platform).toLowerCase();
 }
 
 const syncRateLimit = rateLimit({
@@ -22,7 +24,7 @@ const syncCooldown = new Map();
 const SYNC_COOLDOWN_MS = 60 * 1000;
 const SYNC_FAILURE_COOLDOWN_MS = 5000;
 
-function checkSyncCooldown(req, res, next) {
+function checkSyncCooldown(req: Request, res: Response, next: NextFunction): Response | void {
   const key = `${platformName(req)}:${handleKey(req.params.handle)}`;
 
   const availableAt = syncCooldown.get(key) || 0;
@@ -40,7 +42,7 @@ function checkSyncCooldown(req, res, next) {
   next();
 }
 
-function releaseSync(key, delay) {
+function releaseSync(key: string, delay: number): void {
   const availableAt = Date.now() + delay;
   syncCooldown.set(key, availableAt);
   setTimeout(() => {
@@ -48,7 +50,7 @@ function releaseSync(key, delay) {
   }, delay).unref();
 }
 
-router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req, res, next) => {
+router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
 
   const platform = platformName(req);
   const service = getPlatformService(platform, "stats");
@@ -59,35 +61,39 @@ router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req, res
 
     const data = await service(req.params.handle);
     if (platform === "codeforces" && req.query.view === "summary") {
-      const { username, rank, rating, problemSolved, journey } = data;
+      const { username, rank, rating, problemSolved, journey } = isRecord(data) ? data : {};
       return res.json({ platform, handle: username, username, rank, rating, problemSolved, journey });
     }
     return res.json(normalizeStats(platform, data, req.params.handle));
 
   } catch (error) {
-
-    return next({ status: error.status || 502, message: error.message || "Failed to fetch platform stats" });
+    const err = errorDetails(error);
+    return next({ status: err.status || 502, message: err.message || "Failed to fetch platform stats" });
 
   }
 });
 
-router.get("/codeforces/problems/:handle", validateHandleMiddleware, async (req, res, next) => {
+router.get("/codeforces/problems/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   const page = Number(req.query.page ?? 1);
   const size = Number(req.query.size ?? 10);
   if (!Number.isSafeInteger(page) || page < 1 || ![10, 20].includes(size)) {
     return res.status(400).json({ error: "Invalid problem page" });
   }
   try {
-    const { problems } = await getPlatformService("codeforces", "stats")(req.params.handle);
+    const statsService = getPlatformService("codeforces", "stats");
+    if (!statsService) return res.status(404).json({ error: "Codeforces stats are unavailable" });
+    const stats = await statsService(req.params.handle);
+    const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
     const current = Math.min(page, Math.max(1, Math.ceil(problems.length / size)));
     const start = (current - 1) * size;
     return res.json(problems.slice(start, start + size).map(normalizeProblem));
   } catch (error) {
-    return next({ status: error.status || 502, message: error.message || "Failed to fetch solved problems" });
+    const err = errorDetails(error);
+    return next({ status: err.status || 502, message: err.message || "Failed to fetch solved problems" });
   }
 });
 
-router.get("/:platform/submissions/:handle", validateHandleMiddleware, async (req, res, next) => {
+router.get("/:platform/submissions/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   const platform = platformName(req);
   const service = getPlatformService(platform, "submissions");
  
@@ -98,13 +104,13 @@ router.get("/:platform/submissions/:handle", validateHandleMiddleware, async (re
     return res.json(await service(req.params.handle, parseSubmissionDays(req.query.days)));
 
   } catch (error) {
-
-    return next({ status: error.status || 502, message: error.message || "Failed to fetch submission history" });
+    const err = errorDetails(error);
+    return next({ status: err.status || 502, message: err.message || "Failed to fetch submission history" });
 
   }
 });
 
-router.get("/:platform/rating/:handle", validateHandleMiddleware, async (req, res, next) => {
+router.get("/:platform/rating/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   
   const platform = platformName(req);
   const service = getPlatformService(platform, "rating");
@@ -116,13 +122,13 @@ router.get("/:platform/rating/:handle", validateHandleMiddleware, async (req, re
     return res.json(await service(req.params.handle));
 
   } catch (error) {
-
-    return next({ status: error.status || 502, message: error.message || "Failed to fetch rating history" });
+    const err = errorDetails(error);
+    return next({ status: err.status || 502, message: err.message || "Failed to fetch rating history" });
 
   }
 });
 
-router.get("/:platform/activity/:handle", validateHandleMiddleware, async (req, res, next) => {
+router.get("/:platform/activity/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   
   const platform = platformName(req);
   const service = getPlatformService(platform, "activity");
@@ -134,8 +140,8 @@ router.get("/:platform/activity/:handle", validateHandleMiddleware, async (req, 
     return res.json(await service(req.params.handle, parseSubmissionDays(req.query.days)));
 
   } catch (error) {
-
-    return next({ status: error.status || 502, message: error.message || "Failed to fetch activity" });
+    const err = errorDetails(error);
+    return next({ status: err.status || 502, message: err.message || "Failed to fetch activity" });
     
   }
 });
@@ -145,7 +151,7 @@ router.post(
   "/:platform/sync/:handle",
   
   syncRateLimit,
-  (req, res, next) => {
+  (req: Request, res: Response, next: NextFunction) => {
     if (!canRefreshProvider(req)) {
       return res.status(403).json({ error: "Profile refresh requires authorized access." });
     }
@@ -154,7 +160,7 @@ router.post(
   validateHandleMiddleware,
   checkSyncCooldown,
   
-  async (req, res, next) => {
+  async (req: Request, res: Response, next: NextFunction) => {
 
     const key = `${platformName(req)}:${handleKey(req.params.handle)}`;
     if (!getPlatformService(platformName(req), "stats")) {
@@ -169,12 +175,13 @@ router.post(
       return res.json(result);
 
     } catch (error) {
+      const err = errorDetails(error);
       releaseSync(key, SYNC_FAILURE_COOLDOWN_MS);
 
       return next({
-        status: error.status || 502,
-        retryAfter: error.retryAfter,
-        message: error.message || "Failed to sync platform data",
+        status: err.status || 502,
+        retryAfter: err.retryAfter,
+        message: err.message || "Failed to sync platform data",
       });
     }
     }

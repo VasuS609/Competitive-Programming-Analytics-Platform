@@ -1,19 +1,22 @@
 const { toUTCDateString } = require("../../utils/dates");
 const { calendar } = require("./config");
+import type { DateRange, MetricCoverage, MetricDay, MetricWeek } from "../../types";
 
-function shiftDay(day, days) {
+function shiftDay(day: string, days: number): string {
   const date = new Date(day + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + days);
-  return toUTCDateString(date);
+  const shifted = toUTCDateString(date);
+  if (!shifted) throw new RangeError("Unable to shift UTC date");
+  return shifted;
 }
 
-function monday(day) {
+function monday(day: string): string {
   const weekday = new Date(day + "T00:00:00Z").getUTCDay();
   return shiftDay(day, -((weekday + calendar.daysPerWeek - 1) % calendar.daysPerWeek));
 }
 
 // Coverage dates are inclusive. Unknown days are null; measured inactivity is zero.
-function calendarDays({ from, to, complete }) {
+function calendarDays({ from, to, complete }: MetricCoverage): Map<string, MetricDay> {
   if (!from || !to || toUTCDateString(from) !== from || toUTCDateString(to) !== to || from > to) {
     throw new RangeError("Expected an inclusive UTC date range");
   }
@@ -24,7 +27,7 @@ function calendarDays({ from, to, complete }) {
   return days;
 }
 
-function weekly(daily, coverage) {
+function weekly(daily: MetricDay[], coverage: MetricCoverage): MetricWeek[] {
 
   const weeks = new Map();
 
@@ -44,18 +47,19 @@ function weekly(daily, coverage) {
   return [...weeks.values()];
 }
 
-function baselineMedian(weeklyRows, asOf) {
+function baselineMedian(weeklyRows: MetricWeek[], asOf: string): number | null {
   const end = monday(asOf);
   const start = shiftDay(end, -calendar.baselineWeeks * calendar.daysPerWeek);
   const values = weeklyRows.filter(row => row.week >= start && row.week < end &&
-    row.complete && Number.isFinite(row.points)).map(row => row.points).sort((a,b) => a-b);
+    row.complete && typeof row.points === "number" && Number.isFinite(row.points))
+    .map(row => row.points as number).sort((a,b) => a-b);
   if (values.length < calendar.minimumWeeks) return null;
   const middle = Math.floor(values.length / 2);
   return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
 }
 
 // A positive observation wins; inactivity requires known inactivity in every supplied domain.
-function activeDays(...series) {
+function activeDays(...series: MetricDay[][]): Array<{ date: string; activeDay: boolean | null }> {
   const rows = series.map(days => new Map(days.map(day => [day.date, day.activeDay])));
   const dates = new Set(rows.flatMap(days => [...days.keys()]));
   return [...dates].sort().map(date => {

@@ -1,6 +1,7 @@
 const { getPlatformService, getSupportedPlatforms } = require("./platformServices");
+import { isRecord } from "../types";
 
-async function syncPlatform(handle, platform) {
+async function syncPlatform(handle: string, platform: string) {
   const normalizedPlatform = String(platform).trim().toLowerCase();
   const normalizedHandle = String(handle).trim();
 
@@ -23,13 +24,15 @@ async function syncPlatform(handle, platform) {
   const { invalidateHeatmapCache } = require("./heatmapService");
   invalidateHeatmapCache(normalizedPlatform, normalizedHandle);
 
-  const problems = stats.problems || [];
+  const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
+  const repositories = isRecord(stats) && Array.isArray(stats.repositories) ? stats.repositories : [];
+  const totalSolved = isRecord(stats) ? stats.problemSolved ?? stats.totalSolved : undefined;
 
   return {
     platform: normalizedPlatform,
     handle: normalizedHandle,
-    syncedCount: normalizedPlatform === "github" ? stats.repositories.length : problems.length,
-    totalSolved: stats.problemSolved ?? stats.totalSolved ?? problems.length,
+    syncedCount: normalizedPlatform === "github" ? repositories.length : problems.length,
+    totalSolved: typeof totalSolved === "number" ? totalSolved : problems.length,
     problems,
     syncedAt: new Date().toISOString(),
   };

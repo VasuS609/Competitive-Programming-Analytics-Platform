@@ -1,8 +1,9 @@
 const { fetchSubmissions } = require("./cfTotalAccepted");
 const { getLastNDates, safeDate, safeDay } = require("../../utils/dates");
 const { classifyVerdict } = require("../../utils/helpers");
+import type { CodeforcesSubmission } from "../../types";
 
-function toSubmission(submission) {
+function toSubmission(submission: CodeforcesSubmission) {
   const problem = submission.problem || {};
   return {
     id: submission.id,
@@ -23,18 +24,19 @@ function toSubmission(submission) {
   };
 }
 
-async function getCFNotAcceptedSubmissions(handle, days = 7) {
+async function getCFNotAcceptedSubmissions(handle: string, days = 7) {
   const dates = new Set(getLastNDates(days));
 
   return (await fetchSubmissions(handle))
-    .filter((submission) =>
-      submission.problem &&
-      classifyVerdict(submission.verdict) === "notAccepted" &&
-      dates.has(safeDay(submission.creationTimeSeconds)))
+    .filter((submission: CodeforcesSubmission) => {
+      const date = safeDay(submission.creationTimeSeconds);
+      return Boolean(submission.problem && classifyVerdict(submission.verdict) === "notAccepted" &&
+        date && dates.has(date));
+    })
     .map(toSubmission);
 }
 
-async function getCFNotAcceptedActivity(handle, days = 7) {
+async function getCFNotAcceptedActivity(handle: string, days = 7) {
   const rows = await getCFNotAcceptedSubmissions(handle, days);
   const byDate: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
 

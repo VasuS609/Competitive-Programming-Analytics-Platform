@@ -1,22 +1,34 @@
 const { safeDay, toUTCDateString } = require("../utils/dates");
+import type { CodeforcesSubmission, LeetCodeSubmission } from "../types";
 
-function milestone(id, date, title, detail) {
+type JourneyEvent = { id: string; date: string | null; title: string; detail: string };
+type Contest = { date: string; rating: number };
+type GithubProfile = { created_at?: string | null };
+type GithubRepository = {
+  id: number;
+  name: string;
+  full_name?: string;
+  created_at?: string | null;
+};
+
+function milestone(id: string, date: string | null, title: string, detail: string): JourneyEvent {
   return { id, date, title, detail };
 }
 
 // Keep the early landmarks close together, then add a marker at every hundred.
-function landmark(n) {
+function landmark(n: number): boolean {
   return [1, 5, 10, 25, 50].includes(n) || (n > 0 && n % 100 === 0);
 }
 
-function codeforcesJourney(submissions, firstSolves) {
-  const events = [];
-  let earliest = null;
+function codeforcesJourney(submissions: CodeforcesSubmission[], firstSolves: Map<string, CodeforcesSubmission>): JourneyEvent[] {
+  const events: JourneyEvent[] = [];
+  let earliest: CodeforcesSubmission | null = null;
   for (const row of submissions) {
     if (safeDay(row.creationTimeSeconds) &&
         (!earliest || Number(row.creationTimeSeconds) < Number(earliest.creationTimeSeconds))) earliest = row;
   }
-  const solves = [...firstSolves.values()].filter(row => safeDay(row.creationTimeSeconds))
+  const solves = [...firstSolves.values()].filter((row): row is CodeforcesSubmission & { problem: NonNullable<CodeforcesSubmission["problem"]> } =>
+    Boolean(row.problem && safeDay(row.creationTimeSeconds)))
     .sort((a, b) => a.creationTimeSeconds - b.creationTimeSeconds || a.id - b.id);
   if (earliest && earliest !== solves[0]) {
     events.push(milestone("submission", safeDay(earliest.creationTimeSeconds), "First submission",
@@ -37,10 +49,10 @@ function codeforcesJourney(submissions, firstSolves) {
   return events;
 }
 
-function leetcodeJourney(recent, calendar, contests) {
+function leetcodeJourney(recent: LeetCodeSubmission[] | null | undefined, calendar: unknown, contests: Contest[]): JourneyEvent[] {
   // lcSubmissionsCalendar also uses the stats service. Load its parser after initialization.
   const { countLeetcodeSubmissions } = require("./leetcode/lcSubmissionsCalendar");
-  let counts = {};
+  let counts: Record<string, number> = {};
   try { counts = countLeetcodeSubmissions(calendar); } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
   }
@@ -67,17 +79,23 @@ function leetcodeJourney(recent, calendar, contests) {
   return events;
 }
 
-function githubJourney(profile, repos, complete, oldest) {
-  const events = [];
+function githubJourney(
+  profile: GithubProfile,
+  repos: GithubRepository[],
+  complete: boolean,
+  oldest?: GithubRepository | null,
+): JourneyEvent[] {
+  const events: JourneyEvent[] = [];
   const joined = toUTCDateString(profile.created_at);
   if (joined) events.push(milestone("joined", joined, "Joined GitHub",
     "This is the day you opened your GitHub account. Your projects had a place to live, even the ones called test."));
-  const ordered = repos.filter(r => toUTCDateString(r.created_at))
+  const ordered = repos.filter((r): r is GithubRepository & { created_at: string } =>
+    Boolean(r.created_at && toUTCDateString(r.created_at)))
     .slice().sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
   const first = complete ? ordered[0] : oldest;
   const firstDate = toUTCDateString(first?.created_at);
   if (firstDate) events.push(milestone("repo-first", firstDate, "Oldest public repository",
-    `Of the repositories public on your profile today, “${first.full_name || first.name}” goes back the furthest. It was created on this date.`));
+    `Of the repositories public on your profile today, “${first?.full_name || first?.name}” goes back the furthest. It was created on this date.`));
   const years = new Set(firstDate ? [firstDate.slice(0, 4)] : []);
   ordered.forEach((repo, i) => {
     if (repo.id === first?.id) return;

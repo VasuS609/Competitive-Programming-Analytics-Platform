@@ -4,6 +4,7 @@
     "module": "Node16",
     "moduleDetection": "force",
     "allowJs": true,
+    "strict": true,
     "rootDir": ".",
     "outDir": "dist",
     "skipLibCheck": true,

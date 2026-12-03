@@ -1,6 +1,9 @@
 const HANDLE_RE = /^[A-Za-z0-9_.-]{1,40}$/;
 
-function validateHandle(raw) {
+import type { NextFunction, Request, Response } from "express";
+import { errorDetails } from "../types";
+
+function validateHandle(raw: unknown): string {
 
   const handle = typeof raw === "string" ? raw.trim() : "";
 
@@ -22,13 +25,14 @@ function validateHandle(raw) {
   return handle;
 }
 
-function validateHandleMiddleware(req, res, next) {
+function validateHandleMiddleware(req: Request, res: Response, next: NextFunction): void {
   try {
 
     req.params.handle = validateHandle(req.params.handle);
     next();
 
-  } catch (err) {
+  } catch (error) {
+    const err = errorDetails(error);
 
     res.status(err.status || 400).json({ error: err.message });
 

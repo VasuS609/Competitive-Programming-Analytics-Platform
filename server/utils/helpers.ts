@@ -1,5 +1,7 @@
 
-function parseSubmissionDays(value) {
+import { isRecord } from "../types";
+
+function parseSubmissionDays(value: unknown): number {
   if (value === undefined) return 7;
 
   const days = Number(value);
@@ -9,9 +11,9 @@ function parseSubmissionDays(value) {
   return Math.min(30, Math.max(1, days));
 }
 
-function normalizeStats(platform, data, handle) {
+function normalizeStats(platform: string, data: unknown, handle: string) {
 
-  const source = data && typeof data === "object" ? data : {};
+  const source = isRecord(data) ? data : {};
   const solved = parseCount(source.problemSolved ?? source.totalSolved);
   const ratingValue = source.rating ?? source.currentRating;
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
@@ -37,7 +39,7 @@ function normalizeStats(platform, data, handle) {
   };
 }
 
-function parseCount(value) {
+function parseCount(value: unknown): number {
 
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
   if (typeof value !== "string") return 0;
@@ -47,18 +49,19 @@ function parseCount(value) {
 
   if (!match) return 0;
 
-  const multiplier = { K: 1e3, M: 1e6, B: 1e9 }[match[2]] || 1;
+  const suffix = match[2];
+  const multiplier = suffix === "K" ? 1e3 : suffix === "M" ? 1e6 : suffix === "B" ? 1e9 : 1;
   return Math.round(Number(match[1]) * multiplier) || 0;
 }
 
-function normalizeProblem(problem) {
+function normalizeProblem(problem: unknown) {
 
-  const source = problem && typeof problem === "object" ? problem : {};
+  const source = isRecord(problem) ? problem : {};
   const tags = source.tags ?? source.topicTags ?? source.topics ?? [];
 
   const normalizedTags = Array.isArray(tags)
 
-    ? tags.map((tag) => typeof tag === "string" ? tag : tag?.name).filter(Boolean)
+    ? tags.map((tag) => typeof tag === "string" ? tag : isRecord(tag) && typeof tag.name === "string" ? tag.name : "").filter(Boolean)
     : String(tags).split(",").map((tag) => tag.trim()).filter(Boolean);
 
   const difficulty = source.difficulty ?? source.level ?? source.levelName ?? null;
@@ -79,9 +82,10 @@ function normalizeProblem(problem) {
   };
 }
 
-function buildProblemBreakdown(problems) {
+function buildProblemBreakdown(problems: Array<{ difficulty: string | null; rating: number | null; tags: string[] }>) {
 
-  const breakdown = { byDifficulty: {}, byRating: {}, byTag: {} };
+  const breakdown: { byDifficulty: Record<string, number>; byRating: Record<string, number>; byTag: Record<string, number> } =
+    { byDifficulty: {}, byRating: {}, byTag: {} };
 
   for (const problem of problems) {
 
@@ -90,12 +94,16 @@ function buildProblemBreakdown(problems) {
     }
 
     if (problem.rating !== null) {
+
       const rating = String(problem.rating);
       breakdown.byRating[rating] = (breakdown.byRating[rating] || 0) + 1;
-    }
 
+
+    }
     for (const tag of problem.tags) {
+
       breakdown.byTag[tag] = (breakdown.byTag[tag] || 0) + 1;
+
     }
 
   }
@@ -104,13 +112,14 @@ function buildProblemBreakdown(problems) {
 
 // "  Tourist " -> "tourist".  for cache keys and database lookups. and deduping
 
-function handleKey(handle) {
+function handleKey(handle: unknown): string {
   return String(handle ?? "").trim().toLowerCase();
 }
 
 const IGNORED_VERDICTS = new Set(["COMPILATION_ERROR", "SKIPPED", "TESTING", "CHALLENGED"]);
 
-function classifyVerdict(verdict) {
+function classifyVerdict(verdict: unknown): "accepted" | "ignored" | "notAccepted" {
+  if (typeof verdict !== "string") return "notAccepted";
   if (verdict === "OK") return "accepted";
   if (IGNORED_VERDICTS.has(verdict)) return "ignored";
   return "notAccepted";

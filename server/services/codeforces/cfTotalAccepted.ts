@@ -1,24 +1,28 @@
 import type { RefreshOptions } from "../../utils/ttlCache";
-const { fetchJson } = require("../../utils/httpClient");
+import { createTtlCache } from "../../utils/ttlCache";
+import { fetchJson } from "../../utils/httpClient";
+import type { CodeforcesSubmission } from "../../types";
+import { isCodeforcesSubmission, isRecord } from "../../types";
 const { getLastNDates, safeDay, safeDate } = require("../../utils/dates");
 
 const { handleKey } = require("../../utils/helpers");
-const { createTtlCache } = require("../../utils/ttlCache");
-const cache = createTtlCache();
+const cache = createTtlCache<CodeforcesSubmission[]>();
 const PAGE_SIZE = 1000;
 
-function fetchSubmissions(handle: string, options?: RefreshOptions) {
-  return cache.get(handleKey(handle), async (previous = []) => {
+function fetchSubmissions(handle: string, options?: RefreshOptions): Promise<CodeforcesSubmission[]> {
+  return cache.get(handleKey(handle), async (previous: CodeforcesSubmission[] = []) => {
     const previousIds = new Set(previous.map(({ id }) => id).filter((id) => id != null));
     const seen = new Set();
-    const submissions = [];
+    const submissions: CodeforcesSubmission[] = [];
     for (let from = 1; ; from += PAGE_SIZE) {
-      const body = await fetchJson(
+      const body = await fetchJson<{ status: string; result: CodeforcesSubmission[] }>(
         `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=${from}&count=${PAGE_SIZE}`,
         {
-          validate(body) {
-            if (body?.status !== "OK" || !Array.isArray(body.result)) {
-              throw Object.assign(new Error(body?.comment || "Invalid Codeforces submission response"), { status: 502 });
+          validate(value) {
+            if (!isRecord(value) || value.status !== "OK" || !Array.isArray(value.result) ||
+              !value.result.every(isCodeforcesSubmission)) {
+              const comment = isRecord(value) && typeof value.comment === "string" ? value.comment : undefined;
+              throw Object.assign(new Error(comment || "Invalid Codeforces submission response"), { status: 502 });
             }
           },
         },
@@ -45,7 +49,7 @@ function fetchSubmissions(handle: string, options?: RefreshOptions) {
   }, options);
 }
 
-function toSubmission(submission) {
+function toSubmission(submission: CodeforcesSubmission) {
   const problem = submission.problem || {};
   return {
     id: submission.id,
@@ -66,19 +70,19 @@ function toSubmission(submission) {
   };
 }
 
-async function getCFAcceptedSubmissions(handle, days = 7, opts = {}) {
+async function getCFAcceptedSubmissions(handle: string, days = 7, opts: RefreshOptions = {}) {
   const dates = new Set(getLastNDates(days));
   return (await fetchSubmissions(handle, opts))
     .filter(
       (submission) =>
         submission.verdict === "OK" &&
         submission.problem &&
-        dates.has(safeDay(submission.creationTimeSeconds)),
+        Boolean(safeDay(submission.creationTimeSeconds) && dates.has(safeDay(submission.creationTimeSeconds)!)),
     )
     .map(toSubmission);
 }
 
-async function getCFAcceptedActivity(handle, days = 7, opts = {}) {
+async function getCFAcceptedActivity(handle: string, days = 7, opts: RefreshOptions = {}) {
   const rows = await getCFAcceptedSubmissions(handle, days, opts);
   const byDate: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
   for (const row of rows) {

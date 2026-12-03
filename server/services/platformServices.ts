@@ -11,34 +11,40 @@ const { getCodeforcesActivity } = require("./activityService");
 
 const { getGithubStats, getGithubSubmissionCalendar } = require("./github/githubService");
 const { getGithubActivity } = require("./activityService");
+import type { Platform } from "../types";
+import type { RefreshOptions } from "../utils/ttlCache";
 
+type Service = (handle: string, option?: number | RefreshOptions) => Promise<unknown>;
+type PlatformServices = Record<Platform, Record<"stats" | "submissions" | "rating" | "activity", Service>>;
 
-const PLATFORM_REGISTRY = {
+const PLATFORM_REGISTRY: PlatformServices = {
   codeforces: {
-    stats: getCFStats,
-    submissions: getCodeforcesSubmissionCalendar,
-    rating: getCodeforcesRatingHistory,
-    activity: getCodeforcesActivity,
+    stats: (handle, option) => getCFStats(handle, typeof option === "object" ? option : undefined),
+    submissions: (handle, days) => getCodeforcesSubmissionCalendar(handle, typeof days === "number" ? days : undefined),
+    rating: (handle) => getCodeforcesRatingHistory(handle),
+    activity: (handle, days) => getCodeforcesActivity(handle, typeof days === "number" ? days : undefined),
   },
 
   leetcode: {
-    stats: getLCStats,
-    submissions: getLeetcodeSubmissionCalendar,
-    rating: getLCRatingHistory,
-    activity: getLeetcodeActivity,
+    stats: (handle, option) => getLCStats(handle, typeof option === "object" ? option : undefined),
+    submissions: (handle, days) => getLeetcodeSubmissionCalendar(handle, typeof days === "number" ? days : undefined),
+    rating: (handle) => getLCRatingHistory(handle),
+    activity: (handle, days) => getLeetcodeActivity(handle, typeof days === "number" ? days : undefined),
   },
 
   github: {
-    stats: getGithubStats,
-    submissions: getGithubSubmissionCalendar,
-    activity: getGithubActivity,
+    stats: (handle, option) => getGithubStats(handle, typeof option === "object" ? option : undefined),
+    submissions: (handle, days) => getGithubSubmissionCalendar(handle, typeof days === "number" ? days : undefined),
+    activity: (handle, days) => getGithubActivity(handle, typeof days === "number" ? days : undefined),
     rating: async () => [],
   },
 
 };
 
-function getPlatformService(platform, type) {
-  return Object.hasOwn(PLATFORM_REGISTRY, platform) ? PLATFORM_REGISTRY[platform][type] : undefined;
+function getPlatformService(platform: string, type: keyof PlatformServices[Platform]): Service | undefined {
+  return Object.hasOwn(PLATFORM_REGISTRY, platform)
+    ? PLATFORM_REGISTRY[platform as Platform][type]
+    : undefined;
 }
 
 

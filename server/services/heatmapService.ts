@@ -1,8 +1,10 @@
 const { safeDay } = require("../utils/dates");
 const { handleKey } = require("../utils/helpers");
+import type { DateRange, Platform } from "../types";
+import { errorDetails } from "../types";
 
 type Counts = Record<string, number>;
-type HeatmapRange = { months: number; from: string; to: string };
+type HeatmapRange = DateRange & { months: number };
 type Source = Counts | { counts: Counts; from: string };
 type Fetchers = Record<string, (handle: string, range: HeatmapRange) => Promise<Source>>;
 type HeatmapDay = { date: string; total: number; cp: number; dsa: number; dev: number; platforms: Counts; partial?: boolean };
@@ -18,16 +20,16 @@ const GROUP_OF = Object.fromEntries(
   Object.entries(GROUPS).flatMap(([group, platforms]) =>
     platforms.map((platform) => [platform, group as keyof typeof GROUPS]),
   ),
-);
+) as Record<Platform, keyof typeof GROUPS>;
 const PLATFORMS = Object.keys(GROUP_OF);
 const CACHE_TTL = 10 * 60 * 1000;
 const cache = new Map<string, CacheEntry>();
 
-function bump(counts, date, amount) {
+function bump(counts: Counts, date: string | null, amount: number): void {
   if (date && amount > 0) counts[date] = (counts[date] || 0) + amount;
 }
 
-async function codeforcesCounts(handle) {
+async function codeforcesCounts(handle: string): Promise<Counts> {
   const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
   const counts: Counts = {};
   for (const submission of await fetchSubmissions(handle)) {
@@ -36,7 +38,7 @@ async function codeforcesCounts(handle) {
   return counts;
 }
 
-async function leetcodeCounts(handle) {
+async function leetcodeCounts(handle: string): Promise<Counts> {
 
   const { getLCStats } = require("./leetcode/lcService");
   const { submissionCalendar } = await getLCStats(handle);
@@ -56,16 +58,16 @@ const defaultFetchers: Fetchers = {
   
 };
 
-function pad(value) { return String(value).padStart(2, "0"); }
-function formatDate(date) {
+function pad(value: number): string { return String(value).padStart(2, "0"); }
+function formatDate(date: Date): string {
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
-function getRange(months, now = new Date()) {
+function getRange(months: number, now = new Date()): HeatmapRange {
   const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1));
   return { months, from: formatDate(from), to: formatDate(to) };
 }
-function listDates(from, to) {
+function listDates(from: string, to: string): string[] {
   const dates = [];
   const cursor = new Date(`${from}T00:00:00Z`);
   const end = new Date(`${to}T00:00:00Z`);
@@ -75,7 +77,7 @@ function listDates(from, to) {
   }
   return dates;
 }
-function computeStreaks(daily) {
+function computeStreaks(daily: HeatmapDay[]): { current: number; longest: number } {
   let longest = 0; let running = 0;
   for (const day of daily) { running = day.total > 0 ? running + 1 : 0; longest = Math.max(longest, running); }
   let current = 0; let index = daily.length - 1;
@@ -90,13 +92,15 @@ function buildHeatmap(countsByPlatform: Record<string, Source>, range: HeatmapRa
     const platforms: Counts = {};
     const row: HeatmapDay = { date, total: 0, cp: 0, dsa: 0, dev: 0, platforms };
     for (const [platform, source] of Object.entries(countsByPlatform)) {
-      const hasCoverage = typeof source.from === "string";
-      if (hasCoverage && date < source.from) row.partial = true;
-      const counts = hasCoverage ? source.counts as Counts : source as Counts;
+      const coveredSource = source as { counts: Counts; from: string };
+      const hasCoverage = typeof coveredSource.from === "string";
+      if (hasCoverage && date < coveredSource.from) row.partial = true;
+      const counts: Counts = hasCoverage ? coveredSource.counts : source as Counts;
       const count = Number(counts[date]) || 0;
       if (!count) continue;
       platforms[platform] = count;
-      row[GROUP_OF[platform]] += count;
+      const group = GROUP_OF[platform as Platform];
+      row[group] += count;
       row.total += count;
     }
     if (Object.keys(errors).length) row.partial = true;
@@ -113,7 +117,7 @@ function buildHeatmap(countsByPlatform: Record<string, Source>, range: HeatmapRa
     daily,
   };
 }
-async function cachedCounts(platform: string, handle: string, range: HeatmapRange, fetchers: Fetchers) {
+async function cachedCounts(platform: Platform, handle: string, range: HeatmapRange, fetchers: Fetchers): Promise<Source> {
   const key = `${platform}:${handleKey(handle)}`;
   const hit = cache.get(key);
   if (hit && Date.now() < hit.expiresAt) return hit.promise;
@@ -128,14 +132,18 @@ async function cachedCounts(platform: string, handle: string, range: HeatmapRang
   });
   cache.delete(key);
   cache.set(key, entry);
-  if (cache.size > 100) cache.delete(cache.keys().next().value);
+  if (cache.size > 100) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
   return entry.promise;
 }
-async function getHeatmap(handles: Record<string, string> = {}, months = 3, { fetchers = defaultFetchers, now }: { fetchers?: Fetchers; now?: Date } = {}) {
+async function getHeatmap(handles: Partial<Record<Platform, string>> = {}, months = 3, { fetchers = defaultFetchers, now }: { fetchers?: Fetchers; now?: Date } = {}) {
   const range = getRange(months, now);
-  const requested = PLATFORMS
+  const requested: Array<[Platform, string]> = (PLATFORMS as Platform[])
     .map((platform) => [platform, typeof handles[platform] === "string" ? handles[platform].trim() : ""])
-    .filter(([, handle]) => handle);
+    .map(([platform, handle]) => [platform as Platform, handle] as [Platform, string])
+    .filter(([, handle]) => handle.length > 0);
   const results = await Promise.allSettled(
     requested.map(([platform, handle]) => fetchers === defaultFetchers
       ? cachedCounts(platform, handle, range, fetchers)
@@ -146,21 +154,21 @@ async function getHeatmap(handles: Record<string, string> = {}, months = 3, { fe
   results.forEach((result, index) => {
     const [platform] = requested[index];
     if (result.status === "fulfilled") countsByPlatform[platform] = result.value;
-    else errors[platform] = result.reason?.message || "Failed to load activity";
+    else errors[platform] = errorDetails(result.reason).message || "Failed to load activity";
   });
   return buildHeatmap(countsByPlatform, range, errors);
 }
-function parseMonths(value) {
+function parseMonths(value: unknown): number {
   const months = Number(value);
   return Number.isInteger(months) ? Math.min(12, Math.max(1, months)) : 3;
 }
 
-function levelFor(count, max) {
+function levelFor(count: number, max: number): number {
   if (!count || count <= 0) return 0;
   return Math.min(4, Math.max(1, Math.ceil((count / max) * 4)));
 }
 
-function invalidateHeatmapCache(platform, handle) {
+function invalidateHeatmapCache(platform?: Platform, handle?: string): void {
   for (const key of cache.keys()) {
     const [cachedPlatform, cachedHandle] = key.split(":");
     if ((!platform || cachedPlatform === platform) && (!handle || cachedHandle === handleKey(handle))) {

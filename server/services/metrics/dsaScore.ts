@@ -1,8 +1,9 @@
 const { safeDay } = require("../../utils/dates");
 const { dsa } = require("./config");
 const { calendarDays, weekly } = require("./weekly");
+import type { LeetCodeSubmission, MetricCoverage } from "../../types";
 
-function dsaScore(submissions, range) {
+function dsaScore(submissions: LeetCodeSubmission[] | null, range: MetricCoverage) {
   const missing = !Array.isArray(submissions);
   const coverage = { ...range, complete: false, reason: missing ? "LeetCode submissions unavailable" :
     "Recent submissions only; earlier accepts and activity may be missing." };
@@ -21,7 +22,9 @@ function dsaScore(submissions, range) {
   }
   let unknownDifficulty = 0;
   for (const solve of first.values()) {
-    const day = days.get(safeDay(solve.timestamp));
+    const solvedDate = safeDay(solve.timestamp);
+    if (!solvedDate) continue;
+    const day = days.get(solvedDate);
     if (!day) continue;
     const level = String(solve.difficulty ?? "").toLowerCase();
     const known = ["easy", "medium", "hard"].includes(level);

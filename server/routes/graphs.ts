@@ -4,19 +4,25 @@ const { parseSubmissionDays } = require("../utils/helpers");
 const { getLastNDates } = require("../utils/dates");
 const { validateHandle } = require("../utils/validateHandle");
 const { getCodeforcesActivity, getLeetcodeActivity } = require("../services/activityService");
+import type { Request, Response } from "express";
+import type { Platform } from "../types";
+import { errorDetails, isRecord } from "../types";
 
-const activitySources = {
+const activitySources: Partial<Record<Platform, (handle: string, days: number) => Promise<{ daily: Array<{
+  date: string; submissions: number; acceptedSubmissions: number | null; nonAcceptedSubmissions: number | null;
+}> }>>> = {
   codeforces: getCodeforcesActivity,
   leetcode: getLeetcodeActivity,
 };
 
-router.post("/total-accepted", async (req, res) => {
+router.post("/total-accepted", async (req: Request, res: Response) => {
   const days = parseSubmissionDays(req.body?.days);
-  const profiles = req.body?.profiles ?? {};
+  const profiles = isRecord(req.body) && isRecord(req.body.profiles) ? req.body.profiles : {};
   const dates: string[] = getLastNDates(days);
-  const daily = dates.map((date) => ({ date, submissions: 0, accepted: null, nonAccepted: null }));
+  const daily: Array<{ date: string; submissions: number; accepted: number | null; nonAccepted: number | null }> =
+    dates.map((date) => ({ date, submissions: 0, accepted: null, nonAccepted: null }));
   const byDate = new Map(daily.map((row) => [row.date, row]));
-  const handles = Object.entries(activitySources).flatMap(([platform, fetchActivity]) => {
+  const handles = (Object.entries(activitySources) as Array<[Platform, NonNullable<typeof activitySources[Platform]>]>).flatMap(([platform, fetchActivity]) => {
     const handle = profiles[platform];
     if (handle === "" || handle == null) return [];
     return [{ platform, handle: validateHandle(handle), fetchActivity }];
@@ -36,7 +42,7 @@ router.post("/total-accepted", async (req, res) => {
       }
       return [platform, { ok: true }];
     } catch (error) {
-      console.error(`[graphs] ${platform} failed:`, error.message);
+      console.error(`[graphs] ${platform} failed:`, errorDetails(error).message);
       return [platform, { ok: false, error: "Activity is unavailable" }];
     }
   }));

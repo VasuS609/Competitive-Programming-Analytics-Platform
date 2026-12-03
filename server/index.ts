@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const rateLimit = require("express-rate-limit");
+import type { NextFunction, Request, Response } from "express";
+import { errorDetails } from "./types";
 
 dotenv.config({ path: [require("node:path").join(__dirname, "..", ".env"), ".env"], quiet: true });
 
@@ -11,7 +13,7 @@ const PORT = Number(process.env.PORT || 5000);
 const IS_PROD = process.env.NODE_ENV === "production";
 
 const origins = (process.env.CLIENT_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean);
-let allowedOrigins;
+let allowedOrigins: string[];
 
 if (origins.length) {
   
@@ -30,7 +32,10 @@ if (origins.length) {
 
 app.use(
   cors({
-    origin(origin, callback) {
+    origin(
+      origin: string | undefined,
+      callback: (error: Error | null, allow?: boolean) => void,
+    ) {
    
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
       callback(Object.assign(new Error("Origin is not allowed"), { status: 403 }));
@@ -43,16 +48,17 @@ app.use(express.json());
 app.use(rateLimit({ windowMs: 60 * 1000, limit: 60 }));
 
 // --- Routes ---
-app.get("/api/health", (req, res) => res.json({ status: "ok" }));
+app.get("/api/health", (_req: Request, res: Response) => res.json({ status: "ok" }));
 app.use("/api", require("./routes/platformRouter"));
 app.use("/api/graphs", require("./routes/graphs"));
 app.use("/api/heatmap", require("./routes/heatmap"));
 app.use("/api/metrics", require("./routes/metrics"));
 
 // --- 404 ---
-app.use((req, res) => res.status(404).json({ error: "Endpoint not found" }));
+app.use((_req: Request, res: Response) => res.status(404).json({ error: "Endpoint not found" }));
 
-app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => { // eslint-disable-line no-unused-vars
+  const err = errorDetails(error);
 
   console.error("[Error]", err);
 
@@ -77,7 +83,7 @@ if (require.main === module) {
     console.log(`[server] Listening on port ${PORT}`);
   });
 
-  server.on("error", (err) => {
+  server.on("error", (err: NodeJS.ErrnoException) => {
 
     if (err.code === "EADDRINUSE") {
       console.error(

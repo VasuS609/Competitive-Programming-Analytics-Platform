@@ -1,6 +1,7 @@
 
 const DEFAULT_TIMEOUT_MS = 9000;
 import { setTimeout as delay } from "node:timers/promises";
+import { errorDetails } from "../types";
 const retryWindows = new Map<string, number>();
 const CODEFORCES_ORIGIN = "https://codeforces.com";
 const CODEFORCES_INTERVAL_MS = 2000;
@@ -20,7 +21,7 @@ function retryDelay(response: Response) {
   return 1000;
 }
 
-async function fetchUpstream(url: string, options: RequestInit, { retry = false } = {}) {
+export async function fetchUpstream(url: string, options: RequestInit, { retry = false }: { retry?: boolean } = {}): Promise<Response> {
   const endpoint = new URL(url);
   const budget = endpoint.origin + (endpoint.pathname === "/graphql" ? "/graphql" : "");
   for (let attempt = 0; ; attempt += 1) {
@@ -32,7 +33,7 @@ async function fetchUpstream(url: string, options: RequestInit, { retry = false 
           status: 429, retryAfter: Math.ceil(remaining / 1000),
         });
       }
-      await delay(remaining, undefined, { signal: options.signal });
+      await delay(remaining, undefined, { signal: options.signal ?? undefined });
       const extendedWait = (retryWindows.get(budget) || 0) - Date.now();
       if (extendedWait > 0) {
         throw Object.assign(new Error("Upstream rate limit reached"), {
@@ -46,15 +47,16 @@ async function fetchUpstream(url: string, options: RequestInit, { retry = false 
       if (endpoint.origin === CODEFORCES_ORIGIN) {
         while (nextCodeforcesCall > Date.now()) {
           const wait = nextCodeforcesCall - Date.now();
-          await delay(Math.max(0, wait), undefined, { signal: options.signal });
+          await delay(Math.max(0, wait), undefined, { signal: options.signal ?? undefined });
         }
         options.signal?.throwIfAborted();
         nextCodeforcesCall = Date.now() + CODEFORCES_INTERVAL_MS;
       }
       response = await fetch(url, options);
     } catch (error) {
-      if (!retry || attempt >= 2 || error.status || options.signal?.aborted) throw error;
-      await delay(100 * (attempt + 1) + Math.random() * 100, undefined, { signal: options.signal });
+      const err = errorDetails(error);
+      if (!retry || attempt >= 2 || err.status || options.signal?.aborted) throw error;
+      await delay(100 * (attempt + 1) + Math.random() * 100, undefined, { signal: options.signal ?? undefined });
       continue;
     }
     const limited = response.status === 429 || (response.status === 403 && (
@@ -78,7 +80,7 @@ async function fetchUpstream(url: string, options: RequestInit, { retry = false 
         status: 503, retryAfter: Math.ceil(wait / 1000),
       });
     }
-    await delay(wait, undefined, { signal: options.signal });
+    await delay(wait, undefined, { signal: options.signal ?? undefined });
   }
 }
 
@@ -88,12 +90,12 @@ type JsonOptions = RequestInit & {
   validate?: (value: unknown, response: Response) => void;
 };
 
-async function fetchJson<T = unknown>(url: string, { headers = {}, method = "GET", body: requestBody, timeoutMs = DEFAULT_TIMEOUT_MS, validate, retry = method === "GET" }: JsonOptions = {}): Promise<T> {
+export async function fetchJson<T = unknown>(url: string, { headers = {}, method = "GET", body: requestBody, timeoutMs = DEFAULT_TIMEOUT_MS, validate, retry = method === "GET" }: JsonOptions = {}): Promise<T> {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  let response: Response;
+  let response: Response | undefined;
   let body: unknown;
 
   try {
@@ -106,12 +108,11 @@ async function fetchJson<T = unknown>(url: string, { headers = {}, method = "GET
     if (controller.signal.aborted) {
       throw Object.assign(new Error(`Request timed out: ${url}`), { status: 504 });
     }
-    if (error.status) throw error;
+    if (errorDetails(error).status) throw error;
 
     if (!response || response.ok) {
       throw Object.assign(new Error("Invalid or unavailable upstream response", { cause: error }), { status: 502 });
     }
-
   } finally {
 
     clearTimeout(timer);

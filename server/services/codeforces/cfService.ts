@@ -1,8 +1,10 @@
-import { problemKey, problemUrl } from "./cfProblem";
+import { problemUrl, type CodeforcesProblem as RequiredCFProblem } from "./cfProblem";
 import type { RefreshOptions } from "../../utils/ttlCache";
-const { createTtlCache } = require("../../utils/ttlCache");
+import { createTtlCache } from "../../utils/ttlCache";
+import { fetchJson } from "../../utils/httpClient";
+import type { CodeforcesSubmission } from "../../types";
+import { isRecord } from "../../types";
 const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
-const { fetchJson } = require("../../utils/httpClient");
 const { safeDay } = require("../../utils/dates");
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
@@ -11,22 +13,29 @@ const { codeforcesJourney } = require("../journey");
 
 const statsCache = createTtlCache();
 
-function validateCFResponse(body) {
-  if (body.status !== "OK") {
-    throw Object.assign(new Error(body.comment || "Codeforces API error"), { status: 502 });
+type CFResponse<T> = { status: string; result: T[]; comment?: string };
+type CFProfile = { handle: string; rank?: string; rating?: number };
+
+function validateCFResponse(body: unknown): void {
+  if (!isRecord(body) || body.status !== "OK" || !Array.isArray(body.result)) {
+    const comment = isRecord(body) && typeof body.comment === "string" ? body.comment : undefined;
+    throw Object.assign(new Error(comment || "Codeforces API error"), { status: 502 });
   }
 }
 
-async function fetchCFJson(url) {
-  return fetchJson(url, { validate: validateCFResponse });
+async function fetchCFJson<T>(url: string): Promise<CFResponse<T>> {
+  return fetchJson<CFResponse<T>>(url, { validate: validateCFResponse });
 }
 
-function getFirstSolves(submissions) {
-  const first = new Map();
+function getFirstSolves(submissions: CodeforcesSubmission[]): Map<string, CodeforcesSubmission> {
+  const first = new Map<string, CodeforcesSubmission>();
   for (const submission of submissions) {
     if (submission.verdict !== "OK" || !submission.problem) continue;
-    const key = problemKey(submission.problem);
-    if (!first.has(key) || submission.creationTimeSeconds < first.get(key).creationTimeSeconds) {
+    const problem = submission.problem;
+    if (typeof problem.contestId !== "number" || typeof problem.index !== "string" || typeof problem.name !== "string") continue;
+    const key = `${problem.contestId}-${problem.index}`;
+    const previous = first.get(key);
+    if (!previous || submission.creationTimeSeconds < previous.creationTimeSeconds) {
       first.set(key, submission);
     }
   }
@@ -34,8 +43,8 @@ function getFirstSolves(submissions) {
 }
 
 // All dates are stored and returned as UTC (YYYY-MM-DD).
-function buildSolveActivity(firstSolves) {
-  const daily = {};
+function buildSolveActivity(firstSolves: Map<string, CodeforcesSubmission>) {
+  const daily: Record<string, number> = {};
   for (const submission of firstSolves.values()) {
     const date = safeDay(submission.creationTimeSeconds);
     if (!date) continue;
@@ -47,7 +56,7 @@ function buildSolveActivity(firstSolves) {
   };
 }
 
-function analyzeWeakTopics(submissions) {
+function analyzeWeakTopics(submissions: CodeforcesSubmission[]) {
   const stats: Record<string, { tag: string; failed: number }> = {};
   for (const submission of submissions) {
     if (!submission.problem || classifyVerdict(submission.verdict) !== "notAccepted") continue;
@@ -59,7 +68,7 @@ function analyzeWeakTopics(submissions) {
   return { weakTopics: Object.values(stats).sort((a, b) => b.failed - a.failed) };
 }
 
-async function getRawData(handle, { forceRefresh = false } = {}) {
+async function getRawData(handle: string, { forceRefresh = false }: RefreshOptions = {}) {
   const h = encodeURIComponent(handle);
 
   const [submissions, info] = await Promise.all([
@@ -67,21 +76,33 @@ async function getRawData(handle, { forceRefresh = false } = {}) {
     fetchCFJson(`https://codeforces.com/api/user.info?handles=${h}`),
   ]);
 
-  return { submissions, profile: info.result[0] };
+  return { submissions, profile: info.result[0] as CFProfile };
 }
 
-async function fetchFromCF(handle, opts = {}) {
+async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
   const { submissions, profile } = await getRawData(handle, opts);
   const firstSolves = getFirstSolves(submissions);
 
-  const fetchedProblems = [...firstSolves.values()].map((s) => ({
-    name: s.problem.name,
-    rating: s.problem.rating,
-    id: `${s.problem.contestId}-${s.problem.index}`,
-    index: s.problem.index,
-    tags: s.problem.tags,
-    url: problemUrl(s.problem),
-  }));
+  const fetchedProblems = [...firstSolves.values()].flatMap((submission) => {
+    const problem = submission.problem;
+    if (!problem || typeof problem.contestId !== "number" || typeof problem.index !== "string" ||
+      typeof problem.name !== "string") return [];
+    const completeProblem: RequiredCFProblem = {
+      contestId: problem.contestId,
+      index: problem.index,
+      name: problem.name,
+      rating: problem.rating,
+      tags: problem.tags,
+    };
+    return [{
+      name: completeProblem.name,
+      rating: completeProblem.rating,
+      id: `${completeProblem.contestId}-${completeProblem.index}`,
+      index: completeProblem.index,
+      tags: completeProblem.tags,
+      url: problemUrl(completeProblem),
+    }];
+  });
 
   await syncSolvedProblems("codeforces", handle, fetchedProblems);
 
@@ -101,7 +122,7 @@ function getCFStats(handle: string, options?: RefreshOptions) {
   return statsCache.get(handleKey(handle), () => fetchFromCF(handle, options), options);
 }
 
-async function run(handle) {
+async function run(handle: string) {
   return getCFStats(handle);
 }
 
