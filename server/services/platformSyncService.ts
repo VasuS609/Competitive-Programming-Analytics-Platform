@@ -6,7 +6,9 @@ async function syncPlatform(handle: string, platform: string) {
   const normalizedHandle = String(handle).trim();
 
   if (!getSupportedPlatforms().has(normalizedPlatform)) {
-    throw Object.assign(new Error(`Platform '${normalizedPlatform}' is not supported`), { status: 404 });
+    throw Object.assign(new Error(`Platform '${normalizedPlatform}' is not supported`), {
+      status: 404,
+    });
   }
 
   if (!normalizedHandle) {
@@ -15,7 +17,9 @@ async function syncPlatform(handle: string, platform: string) {
 
   const statsService = getPlatformService(normalizedPlatform, "stats");
   if (!statsService) {
-    throw Object.assign(new Error(`Stats are not supported for '${normalizedPlatform}'`), { status: 404 });
+    throw Object.assign(new Error(`Stats are not supported for '${normalizedPlatform}'`), {
+      status: 404,
+    });
   }
 
   // Pass forceRefresh so sync always fetches live data, bypassing any cache.
@@ -25,8 +29,9 @@ async function syncPlatform(handle: string, platform: string) {
   invalidateHeatmapCache(normalizedPlatform, normalizedHandle);
 
   const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
-  const repositories = isRecord(stats) && Array.isArray(stats.repositories) ? stats.repositories : [];
-  const totalSolved = isRecord(stats) ? stats.problemSolved ?? stats.totalSolved : undefined;
+  const repositories =
+    isRecord(stats) && Array.isArray(stats.repositories) ? stats.repositories : [];
+  const totalSolved = isRecord(stats) ? (stats.problemSolved ?? stats.totalSolved) : undefined;
 
   return {
     platform: normalizedPlatform,

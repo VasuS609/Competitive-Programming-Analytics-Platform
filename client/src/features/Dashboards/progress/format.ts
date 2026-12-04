@@ -6,12 +6,22 @@ export const domains: Domain[] = [
 ];
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
-export const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? numberFormat.format(value) : "Unavailable";
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+});
+export const number = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? numberFormat.format(value) : "Unavailable";
 export const shortDate = (iso: string) => dateFormat.format(new Date(iso + "T00:00:00Z"));
-export const validGoal = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+export const validGoal = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
-export function comparison(points: number | null | undefined, median: number | null | undefined, calendar: ProgressRules["calendar"]) {
+export function comparison(
+  points: number | null | undefined,
+  median: number | null | undefined,
+  calendar: ProgressRules["calendar"],
+) {
   if (median == null) return "Not enough history";
   if (points == null) return "Comparison unavailable";
 
@@ -25,17 +35,18 @@ export function comparison(points: number | null | undefined, median: number | n
 
 // Bounds agree when missing days cannot change the answer.
 export function streaks(days: ProgressDay[]) {
-  
   function count(includeUnknown: boolean) {
-    let current = 0, longest = 0;
+    let current = 0,
+      longest = 0;
     for (const { activeDay } of days) {
       current = (activeDay ?? includeUnknown) ? current + 1 : 0;
       longest = Math.max(longest, current);
     }
     return { current, longest };
   }
-  
-  const low = count(false), high = count(true);
+
+  const low = count(false),
+    high = count(true);
   function label(field: "current" | "longest") {
     if (!days.length) return "Unavailable";
     if (low[field] === high[field]) return number(low[field]);

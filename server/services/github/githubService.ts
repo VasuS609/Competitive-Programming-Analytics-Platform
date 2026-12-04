@@ -71,54 +71,63 @@ async function fetchRepositories(userPath: string): Promise<GithubRepository[]> 
       if (!isRecord(row) || typeof row.id !== "number" || typeof row.name !== "string") continue;
       repositories.set(row.id, row as unknown as GithubRepository);
     }
-    if (response.length < 100 || repositories.size === previousSize) return [...repositories.values()];
+    if (response.length < 100 || repositories.size === previousSize)
+      return [...repositories.values()];
   }
 }
 
 function getGithubPushHistory(handle: string, options?: RefreshOptions): Promise<PushHistory> {
+  return pushCache.get(
+    handleKey(handle),
+    async () => {
+      const counts: Record<string, number> = {};
+      const seen = new Set<string | number>();
+      let oldestEvent: string | null = null;
+      let eventCount = 0;
 
-  return pushCache.get(handleKey(handle), async () => {
+      for (let page = 1; page <= MAX_EVENT_PAGES; page += 1) {
+        const response = await fetchGithub(
+          `/users/${encodeURIComponent(handle)}/events/public?per_page=100&page=${page}`,
+        );
 
-    const counts: Record<string, number> = {};
-    const seen = new Set<string | number>();
-    let oldestEvent: string | null = null;
-    let eventCount = 0;
+        if (!Array.isArray(response)) throw new Error("Invalid GitHub events response");
+        eventCount += response.length;
+        const events = response.filter(
+          (event): event is GithubEvent =>
+            isRecord(event) &&
+            typeof event.created_at === "string" &&
+            typeof event.type === "string",
+        );
 
-    for (let page = 1; page <= MAX_EVENT_PAGES; page += 1) {
-      
-      const response = await fetchGithub(
-        `/users/${encodeURIComponent(handle)}/events/public?per_page=100&page=${page}`,
-      );
+        for (const event of events) {
+          const date = toUTCDateString(event.created_at);
+          if (!date) continue;
+          if (!oldestEvent || date < oldestEvent) oldestEvent = date;
+          if (event.id != null && seen.has(event.id)) continue;
+          if (event.id != null) seen.add(event.id);
+          if (event.type !== "PushEvent") continue;
+          if (date) counts[date] = (counts[date] || 0) + 1;
+        }
 
-      if (!Array.isArray(response)) throw new Error("Invalid GitHub events response");
-      eventCount += response.length;
-      const events = response.filter((event): event is GithubEvent =>
-        isRecord(event) && typeof event.created_at === "string" && typeof event.type === "string");
-
-      for (const event of events) {
-        const date = toUTCDateString(event.created_at);
-        if (!date) continue;
-        if (!oldestEvent || date < oldestEvent) oldestEvent = date;
-        if (event.id != null && seen.has(event.id)) continue;
-        if (event.id != null) seen.add(event.id);
-        if (event.type !== "PushEvent") continue;
-        if (date) counts[date] = (counts[date] || 0) + 1;
+        if (response.length < 100) break;
       }
-
-      if (response.length < 100) break;
-    }
-    let from = getLastNDates(30)[0] ?? "";
-    if (eventCount >= MAX_EVENT_PAGES * 100 && oldestEvent) {
-      const afterOldest = new Date(oldestEvent + "T00:00:00Z");
-      afterOldest.setUTCDate(afterOldest.getUTCDate() + 1);
-      const nextDay = toUTCDateString(afterOldest);
-      if (nextDay && nextDay > from) from = nextDay;
-    }
-    return { counts, from };
-  }, options);
+      let from = getLastNDates(30)[0] ?? "";
+      if (eventCount >= MAX_EVENT_PAGES * 100 && oldestEvent) {
+        const afterOldest = new Date(oldestEvent + "T00:00:00Z");
+        afterOldest.setUTCDate(afterOldest.getUTCDate() + 1);
+        const nextDay = toUTCDateString(afterOldest);
+        if (nextDay && nextDay > from) from = nextDay;
+      }
+      return { counts, from };
+    },
+    options,
+  );
 }
 
-async function getGithubDailyPushes(handle: string, options?: RefreshOptions): Promise<Record<string, number>> {
+async function getGithubDailyPushes(
+  handle: string,
+  options?: RefreshOptions,
+): Promise<Record<string, number>> {
   return (await getGithubPushHistory(handle, options)).counts;
 }
 
@@ -126,15 +135,15 @@ async function getGithubData(handle: string, options?: RefreshOptions): Promise<
   const userPath = `/users/${encodeURIComponent(handle)}`;
 
   const [rawProfile, repositories, counts] = await Promise.all([
-
     fetchGithub(userPath),
     fetchRepositories(userPath),
     getGithubDailyPushes(handle, options),
-    
   ]);
-  const profile: GithubProfile = isRecord(rawProfile) ? rawProfile as GithubProfile : {};
+  const profile: GithubProfile = isRecord(rawProfile) ? (rawProfile as GithubProfile) : {};
 
-  const pushesByDay: Record<string, number> = Object.fromEntries(getLastNDates(30).map((date: string) => [date, counts[date] || 0]));
+  const pushesByDay: Record<string, number> = Object.fromEntries(
+    getLastNDates(30).map((date: string) => [date, counts[date] || 0]),
+  );
   const totalPushes = Object.values(pushesByDay).reduce((total, count) => total + count, 0);
 
   const normalizedRepositories = (Array.isArray(repositories) ? repositories : []).map((repo) => ({
@@ -149,14 +158,20 @@ async function getGithubData(handle: string, options?: RefreshOptions): Promise<
   }));
 
   const repoRows = Array.isArray(repositories) ? repositories : [];
-  const complete = Number.isInteger(profile.public_repos) && repoRows.length === profile.public_repos;
+  const complete =
+    Number.isInteger(profile.public_repos) && repoRows.length === profile.public_repos;
   let oldest;
   if (!complete && repoRows.length) {
     // The detail table uses most recently updated repositories. A separate sorted
     // request finds the oldest visible one even if it falls outside that page.
     try {
-      const result = await fetchGithub(userPath + "/repos?type=owner&sort=created&direction=asc&per_page=1");
-      oldest = Array.isArray(result) && isRecord(result[0]) ? result[0] as unknown as GithubRepository : null;
+      const result = await fetchGithub(
+        userPath + "/repos?type=owner&sort=created&direction=asc&per_page=1",
+      );
+      oldest =
+        Array.isArray(result) && isRecord(result[0])
+          ? (result[0] as unknown as GithubRepository)
+          : null;
     } catch {
       // Other dated records remain usable when this optional lookup fails.
       oldest = null;
@@ -186,14 +201,17 @@ function getGithubStats(handle: string, options?: RefreshOptions): Promise<Githu
 }
 
 async function getGithubSubmissionCalendar(handle: string, days = 7) {
-
   const counts = await getGithubDailyPushes(handle);
 
   return getLastNDates(days).map((date: string) => ({
     date,
     count: counts[date] || 0,
   }));
-
 }
 
-module.exports = { getGithubStats, getGithubSubmissionCalendar, getGithubDailyPushes, getGithubPushHistory };
+module.exports = {
+  getGithubStats,
+  getGithubSubmissionCalendar,
+  getGithubDailyPushes,
+  getGithubPushHistory,
+};

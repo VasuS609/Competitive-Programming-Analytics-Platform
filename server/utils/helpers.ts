@@ -1,25 +1,24 @@
-
 import { isRecord } from "../types";
 
 function parseSubmissionDays(value: unknown): number {
   if (value === undefined) return 7;
 
   const days = Number(value);
-  
+
   if (!Number.isInteger(days) || days <= 0) return 7;
 
   return Math.min(30, Math.max(1, days));
 }
 
 function normalizeStats(platform: string, data: unknown, handle: string) {
-
   const source = isRecord(data) ? data : {};
   const solved = parseCount(source.problemSolved ?? source.totalSolved);
   const ratingValue = source.rating ?? source.currentRating;
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
   const rating = Number.isFinite(ratingNumber) ? ratingNumber : null;
   const currentRatingValue = source.currentRating ?? rating;
-  const currentRatingNumber = currentRatingValue == null || currentRatingValue === "" ? null : Number(currentRatingValue);
+  const currentRatingNumber =
+    currentRatingValue == null || currentRatingValue === "" ? null : Number(currentRatingValue);
   const problems = Array.isArray(source.problems) ? source.problems.map(normalizeProblem) : [];
   const breakdown = buildProblemBreakdown(problems);
 
@@ -40,7 +39,6 @@ function normalizeStats(platform: string, data: unknown, handle: string) {
 }
 
 function parseCount(value: unknown): number {
-
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
   if (typeof value !== "string") return 0;
 
@@ -55,21 +53,29 @@ function parseCount(value: unknown): number {
 }
 
 function normalizeProblem(problem: unknown) {
-
   const source = isRecord(problem) ? problem : {};
   const tags = source.tags ?? source.topicTags ?? source.topics ?? [];
 
   const normalizedTags = Array.isArray(tags)
-
-    ? tags.map((tag) => typeof tag === "string" ? tag : isRecord(tag) && typeof tag.name === "string" ? tag.name : "").filter(Boolean)
-    : String(tags).split(",").map((tag) => tag.trim()).filter(Boolean);
+    ? tags
+        .map((tag) =>
+          typeof tag === "string"
+            ? tag
+            : isRecord(tag) && typeof tag.name === "string"
+              ? tag.name
+              : "",
+        )
+        .filter(Boolean)
+    : String(tags)
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean);
 
   const difficulty = source.difficulty ?? source.level ?? source.levelName ?? null;
   const ratingValue = source.rating ?? source.difficultyRating ?? null;
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
 
   return {
-
     ...source,
     id: String(source.id ?? source.problemId ?? source.titleSlug ?? source.name ?? ""),
     name: source.name || source.title || source.titleSlug || "Unnamed problem",
@@ -78,42 +84,41 @@ function normalizeProblem(problem: unknown) {
     difficulty: difficulty === null ? null : String(difficulty),
     level: difficulty === null ? null : String(difficulty),
     tags: normalizedTags,
-    
   };
 }
 
-function buildProblemBreakdown(problems: Array<{ difficulty: string | null; rating: number | null; tags: string[] }>) {
-
-  const breakdown: { byDifficulty: Record<string, number>; byRating: Record<string, number>; byTag: Record<string, number> } =
-    { byDifficulty: {}, byRating: {}, byTag: {} };
+function buildProblemBreakdown(
+  problems: Array<{ difficulty: string | null; rating: number | null; tags: string[] }>,
+) {
+  const breakdown: {
+    byDifficulty: Record<string, number>;
+    byRating: Record<string, number>;
+    byTag: Record<string, number>;
+  } = { byDifficulty: {}, byRating: {}, byTag: {} };
 
   for (const problem of problems) {
-
     if (problem.difficulty) {
-      breakdown.byDifficulty[problem.difficulty] = (breakdown.byDifficulty[problem.difficulty] || 0) + 1;
+      breakdown.byDifficulty[problem.difficulty] =
+        (breakdown.byDifficulty[problem.difficulty] || 0) + 1;
     }
 
     if (problem.rating !== null) {
-
       const rating = String(problem.rating);
       breakdown.byRating[rating] = (breakdown.byRating[rating] || 0) + 1;
-
-
     }
     for (const tag of problem.tags) {
-
       breakdown.byTag[tag] = (breakdown.byTag[tag] || 0) + 1;
-
     }
-
   }
   return breakdown;
 }
 
-// "  Tourist " -> "tourist".  for cache keys and database lookups. and deduping
+// Treat capitalization and surrounding spaces as the same handle.
 
 function handleKey(handle: unknown): string {
-  return String(handle ?? "").trim().toLowerCase();
+  return String(handle ?? "")
+    .trim()
+    .toLowerCase();
 }
 
 const IGNORED_VERDICTS = new Set(["COMPILATION_ERROR", "SKIPPED", "TESTING", "CHALLENGED"]);
@@ -125,11 +130,11 @@ function classifyVerdict(verdict: unknown): "accepted" | "ignored" | "notAccepte
   return "notAccepted";
 }
 
-module.exports = { handleKey, parseSubmissionDays, normalizeStats, normalizeProblem, parseCount, classifyVerdict };
-
-
-
-/*
-need to update normalization too, normalization will not work for multiplatform data
-
-*/
+module.exports = {
+  handleKey,
+  parseSubmissionDays,
+  normalizeStats,
+  normalizeProblem,
+  parseCount,
+  classifyVerdict,
+};

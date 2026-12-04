@@ -11,7 +11,11 @@ const LEVEL_COLORS = [
   "var(--heatmap-level-4)",
 ];
 
-const LABELS: Record<string, string> = { codeforces: "Codeforces", leetcode: "LeetCode", github: "GitHub" };
+const LABELS: Record<string, string> = {
+  codeforces: "Codeforces",
+  leetcode: "LeetCode",
+  github: "GitHub",
+};
 const UNITS: Record<string, string> = { github: "push" };
 
 function unitFor(platform: string, count: number) {
@@ -36,15 +40,19 @@ function formatLong(date: string) {
 }
 
 function buildMonths(daily: HeatmapDay[]) {
-  const months: { key: string; title: string; offset: number; daysInMonth: number; days: HeatmapDay[] }[] = [];
+  const months: {
+    key: string;
+    title: string;
+    offset: number;
+    daysInMonth: number;
+    days: HeatmapDay[];
+  }[] = [];
 
   for (const day of daily) {
-
     const key = day.date.slice(0, 7);
     let month = months[months.length - 1];
 
     if (!month || month.key !== key) {
-
       const first = new Date(`${key}-01T00:00:00Z`);
 
       const daysInMonth = new Date(
@@ -85,19 +93,16 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
 
   return (
     <div className="heatmap">
-
       <div className="heatmap-head">
         <h3>{months.length} month history</h3>
 
         <div className="heatmap-legend" aria-hidden="true">
-
           <span>Fewer events</span>
 
           <i style={{ background: `linear-gradient(90deg, ${LEVEL_COLORS.join(", ")})` }} />
-         
+
           <span>More events</span>
         </div>
-
       </div>
 
       <div className="heatmap-scroll">
@@ -106,14 +111,15 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
             <div className="heatmap-weekdays-spacer" />
             <div className="heatmap-weekdays">
               {WEEKDAYS.map((label, index) => (
-                <span className="heatmap-weekday" key={index}>{label}</span>
+                <span className="heatmap-weekday" key={index}>
+                  {label}
+                </span>
               ))}
             </div>
           </div>
 
           <div className="heatmap-months">
             {months.map((month) => (
-
               <div className="heatmap-month" key={month.key}>
                 <h4>{month.title}</h4>
                 <div className="heatmap-grid">
@@ -138,18 +144,29 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
                         title={`${day.total} event${day.total === 1 ? "" : "s"} on ${formatLong(date)}`}
                         aria-label={`${day.total} observed events on ${formatLong(date)}${day.partial ? ", incomplete data" : ""}`}
                         onMouseEnter={() => setHovered(date)}
-                        onFocus={() => { setHovered(null); setSelected(date); }}
+                        onFocus={() => {
+                          setHovered(null);
+                          setSelected(date);
+                        }}
                         onClick={() => setSelected(date)}
                         onMouseLeave={() => setHovered(null)}
                         onKeyDown={(event) => {
-                          const offsets: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
+                          const offsets: Record<string, number> = {
+                            ArrowUp: -1,
+                            ArrowDown: 1,
+                            ArrowLeft: -7,
+                            ArrowRight: 7,
+                          };
                           const offset = offsets[event.key];
                           if (!offset) return;
                           event.preventDefault();
                           const target = new Date(`${date}T00:00:00Z`);
                           target.setUTCDate(target.getUTCDate() + offset);
                           const next = target.toISOString().slice(0, 10);
-                          event.currentTarget.closest(".heatmap-scroll")?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus();
+                          event.currentTarget
+                            .closest(".heatmap-scroll")
+                            ?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)
+                            ?.focus();
                         }}
                       />
                     );
@@ -174,12 +191,20 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
               </span>
             ))
           ) : (
-            <span>{hoveredDay.partial ? "Activity data is incomplete for this day" : "No activity"}</span>
+            <span>
+              {hoveredDay.partial ? "Activity data is incomplete for this day" : "No activity"}
+            </span>
           )
         ) : (
           <>
-            <span>Current observed streak - {data.streak.current} {data.streak.current === 1 ? "day" : "days"}</span>
-            <span>Longest observed streak - {data.streak.longest} {data.streak.longest === 1 ? "day" : "days"}</span>
+            <span>
+              Current observed streak - {data.streak.current}{" "}
+              {data.streak.current === 1 ? "day" : "days"}
+            </span>
+            <span>
+              Longest observed streak - {data.streak.longest}{" "}
+              {data.streak.longest === 1 ? "day" : "days"}
+            </span>
             {partial && <span>Some days have incomplete provider coverage.</span>}
           </>
         )}

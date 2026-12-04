@@ -1,5 +1,16 @@
-export type CodeforcesProblem = { contestId: number; index: string; name: string; rating?: number; tags?: string[] };
-export type CodeforcesSubmission = { id?: number; verdict?: string; creationTimeSeconds: number; problem: CodeforcesProblem };
+export type CodeforcesProblem = {
+  contestId: number;
+  index: string;
+  name: string;
+  rating?: number;
+  tags?: string[];
+};
+export type CodeforcesSubmission = {
+  id?: number;
+  verdict?: string;
+  creationTimeSeconds: number;
+  problem: CodeforcesProblem;
+};
 
 export function problemKey(problem: CodeforcesProblem) {
   return `${problem.contestId}-${problem.index}`;

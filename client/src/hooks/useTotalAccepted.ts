@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import { request } from "../api";
 
 export function useTotalAccepted({ codeforces, leetcode }: Handles, days = 7) {
-  const [state, setState] = useState<RequestState<CombinedActivity>>({ data: null, error: null, key: "" });
+  const [state, setState] = useState<RequestState<CombinedActivity>>({
+    data: null,
+    error: null,
+    key: "",
+  });
   const [revision, setRevision] = useState(0);
   const profileKey = JSON.stringify([codeforces, leetcode, days]);
 

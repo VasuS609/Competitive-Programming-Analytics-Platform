@@ -15,10 +15,16 @@ router.post("/progress", async (req: Request, res: Response, next: NextFunction)
   if (!plainObject(req.body) || !plainObject(req.body.profiles)) {
     return next({ status: 400, message: "profiles must be a plain object" });
   }
-  const { weeks: rawWeeks = range.defaultWeeks, profiles } = req.body as { weeks?: unknown; profiles: Record<string, unknown> };
+  const { weeks: rawWeeks = range.defaultWeeks, profiles } = req.body as {
+    weeks?: unknown;
+    profiles: Record<string, unknown>;
+  };
   const weeks = rawWeeks;
   if (!Number.isInteger(weeks) || weeks < range.minWeeks || weeks > range.maxWeeks) {
-    return next({ status: 400, message: `weeks must be an integer from ${range.minWeeks} to ${range.maxWeeks}` });
+    return next({
+      status: 400,
+      message: `weeks must be an integer from ${range.minWeeks} to ${range.maxWeeks}`,
+    });
   }
   const handles: Partial<Record<Platform, string>> = {};
   for (const [platform, handle] of Object.entries(profiles)) {

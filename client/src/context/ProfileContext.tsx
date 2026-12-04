@@ -39,7 +39,11 @@ function readProfile(): Profile {
 const subscribe = () => () => {};
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [profile, setProfile] = useState(readProfile);
 
   function updateProfile(update: (previous: Profile) => Profile) {
@@ -57,17 +61,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   function setHandle(platform: PlatformId, value: string) {
     const handle = value.trim();
     if (handle.length > 40) return;
-    updateProfile((previous) => ({ ...previous, handles: { ...previous.handles, [platform]: handle } }));
+    updateProfile((previous) => ({
+      ...previous,
+      handles: { ...previous.handles, [platform]: handle },
+    }));
   }
 
   return (
-    <ProfileContext.Provider value={{
-      ...(ready ? profile : DEFAULT_PROFILE),
-      ready,
-      setActivePlatform: (activePlatform) => updateProfile((previous) => ({ ...previous, activePlatform })),
-      setHandle,
-      setDays: (days) => updateProfile((previous) => ({ ...previous, days })),
-    }}>
+    <ProfileContext.Provider
+      value={{
+        ...(ready ? profile : DEFAULT_PROFILE),
+        ready,
+        setActivePlatform: (activePlatform) =>
+          updateProfile((previous) => ({ ...previous, activePlatform })),
+        setHandle,
+        setDays: (days) => updateProfile((previous) => ({ ...previous, days })),
+      }}
+    >
       {children}
     </ProfileContext.Provider>
   );

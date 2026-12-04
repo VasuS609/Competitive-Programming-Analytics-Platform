@@ -5,7 +5,7 @@ const { parseSubmissionDays, normalizeStats, normalizeProblem } = require("../ut
 const { syncPlatform } = require("../services/platformSyncService");
 const { validateHandleMiddleware } = require("../utils/validateHandle");
 const { canRefreshProvider } = require("../utils/providerAccess");
-const {handleKey} = require("../utils/helpers");
+const { handleKey } = require("../utils/helpers");
 import type { NextFunction, Request, Response } from "express";
 import { errorDetails, isRecord } from "../types";
 
@@ -19,8 +19,7 @@ const syncRateLimit = rateLimit({
   message: { error: "Too many sync requests; please wait a minute before retrying." },
 });
 
-
-const syncCooldown = new Map(); 
+const syncCooldown = new Map();
 const SYNC_COOLDOWN_MS = 60 * 1000;
 const SYNC_FAILURE_COOLDOWN_MS = 5000;
 
@@ -30,14 +29,19 @@ function checkSyncCooldown(req: Request, res: Response, next: NextFunction): Res
   const availableAt = syncCooldown.get(key) || 0;
 
   if (availableAt === Infinity) {
-    return res.set("Retry-After", "1").status(429).json({ error: "This profile is already refreshing." });
+    return res
+      .set("Retry-After", "1")
+      .status(429)
+      .json({ error: "This profile is already refreshing." });
   }
   if (availableAt > Date.now()) {
     const retryAfter = Math.ceil((availableAt - Date.now()) / 1000);
-    return res.set("Retry-After", String(retryAfter)).status(429).json({
-      error: `This handle was synced recently. Please wait ${retryAfter}s before syncing again.`,
-    });
-
+    return res
+      .set("Retry-After", String(retryAfter))
+      .status(429)
+      .json({
+        error: `This handle was synced recently. Please wait ${retryAfter}s before syncing again.`,
+      });
   }
   next();
 }
@@ -50,106 +54,159 @@ function releaseSync(key: string, delay: number): void {
   }, delay).unref();
 }
 
-router.get("/:platform/stats/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+router.get(
+  "/:platform/stats/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const platform = platformName(req);
+    const service = getPlatformService(platform, "stats");
 
-  const platform = platformName(req);
-  const service = getPlatformService(platform, "stats");
+    if (!service) return res.status(404).json({ error: `Platform '${platform}' is not supported` });
 
-  if (!service) return res.status(404).json({ error: `Platform '${platform}' is not supported` });
-
-  try {
-
-    const data = await service(req.params.handle);
-    if (platform === "codeforces" && req.query.view === "summary") {
-      const { username, rank, rating, problemSolved, journey } = isRecord(data) ? data : {};
-      return res.json({ platform, handle: username, username, rank, rating, problemSolved, journey });
+    try {
+      const data = await service(req.params.handle);
+      if (platform === "codeforces" && req.query.view === "summary") {
+        const { username, rank, rating, problemSolved, journey } = isRecord(data) ? data : {};
+        return res.json({
+          platform,
+          handle: username,
+          username,
+          rank,
+          rating,
+          problemSolved,
+          journey,
+        });
+      }
+      return res.json(normalizeStats(platform, data, req.params.handle));
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({
+        status: err.status || 502,
+        message: err.message || "Failed to fetch platform stats",
+      });
     }
-    return res.json(normalizeStats(platform, data, req.params.handle));
+  },
+);
 
-  } catch (error) {
-    const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to fetch platform stats" });
+router.get(
+  "/codeforces/problems/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const page = Number(req.query.page ?? 1);
+    const size = Number(req.query.size ?? 10);
+    if (!Number.isSafeInteger(page) || page < 1 || ![10, 20].includes(size)) {
+      return res.status(400).json({ error: "Invalid problem page" });
+    }
+    try {
+      const statsService = getPlatformService("codeforces", "stats");
+      if (!statsService) return res.status(404).json({ error: "Codeforces stats are unavailable" });
+      const stats = await statsService(req.params.handle);
+      const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
+      const current = Math.min(page, Math.max(1, Math.ceil(problems.length / size)));
+      const start = (current - 1) * size;
+      return res.json(problems.slice(start, start + size).map(normalizeProblem));
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({
+        status: err.status || 502,
+        message: err.message || "Failed to fetch solved problems",
+      });
+    }
+  },
+);
 
-  }
-});
+router.get(
+  "/:platform/upsolving/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const platform = platformName(req);
+    if (platform !== "codeforces" && platform !== "leetcode") return res.sendStatus(404);
+    try {
+      const { getUpsolving } = require("../services/upsolving");
+      return res.json(
+        await getUpsolving(platform, String(req.params.handle), String(req.query.contest || "")),
+      );
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({ status: err.status || 502, message: err.message, retryAfter: err.retryAfter });
+    }
+  },
+);
 
-router.get("/codeforces/problems/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  const page = Number(req.query.page ?? 1);
-  const size = Number(req.query.size ?? 10);
-  if (!Number.isSafeInteger(page) || page < 1 || ![10, 20].includes(size)) {
-    return res.status(400).json({ error: "Invalid problem page" });
-  }
-  try {
-    const statsService = getPlatformService("codeforces", "stats");
-    if (!statsService) return res.status(404).json({ error: "Codeforces stats are unavailable" });
-    const stats = await statsService(req.params.handle);
-    const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
-    const current = Math.min(page, Math.max(1, Math.ceil(problems.length / size)));
-    const start = (current - 1) * size;
-    return res.json(problems.slice(start, start + size).map(normalizeProblem));
-  } catch (error) {
-    const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to fetch solved problems" });
-  }
-});
+router.get(
+  "/:platform/submissions/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const platform = platformName(req);
+    const service = getPlatformService(platform, "submissions");
 
-router.get("/:platform/submissions/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  const platform = platformName(req);
-  const service = getPlatformService(platform, "submissions");
- 
-  if (!service) return res.status(404).json({ error: `Platform '${platform}' is not supported` });
+    if (!service) return res.status(404).json({ error: `Platform '${platform}' is not supported` });
 
-  try {
+    try {
+      return res.json(await service(req.params.handle, parseSubmissionDays(req.query.days)));
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({
+        status: err.status || 502,
+        message: err.message || "Failed to fetch submission history",
+      });
+    }
+  },
+);
 
-    return res.json(await service(req.params.handle, parseSubmissionDays(req.query.days)));
+router.get(
+  "/:platform/rating/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const platform = platformName(req);
+    const service = getPlatformService(platform, "rating");
 
-  } catch (error) {
-    const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to fetch submission history" });
+    if (!service) return res.status(404).json({ error: `Rating not supported for '${platform}'` });
 
-  }
-});
+    try {
+      return res.json(await service(req.params.handle));
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({
+        status: err.status || 502,
+        message: err.message || "Failed to fetch rating history",
+      });
+    }
+  },
+);
 
-router.get("/:platform/rating/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  
-  const platform = platformName(req);
-  const service = getPlatformService(platform, "rating");
+router.get(
+  "/:platform/activity/:handle",
+  validateHandleMiddleware,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const platform = platformName(req);
+    const service = getPlatformService(platform, "activity");
 
-  if (!service) return res.status(404).json({ error: `Rating not supported for '${platform}'` });
+    if (!service)
+      return res.status(404).json({ error: `Activity not supported for '${platform}'` });
 
-  try {
-
-    return res.json(await service(req.params.handle));
-
-  } catch (error) {
-    const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to fetch rating history" });
-
-  }
-});
-
-router.get("/:platform/activity/:handle", validateHandleMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  
-  const platform = platformName(req);
-  const service = getPlatformService(platform, "activity");
-
-  if (!service) return res.status(404).json({ error: `Activity not supported for '${platform}'` });
-
-  try {
-
-    return res.json(await service(req.params.handle, parseSubmissionDays(req.query.days)));
-
-  } catch (error) {
-    const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to fetch activity" });
-    
-  }
-});
+    try {
+      return res.json(
+        await service(
+          req.params.handle,
+          [183, 365].includes(Number(req.query.days))
+            ? Number(req.query.days)
+            : parseSubmissionDays(req.query.days),
+        ),
+      );
+    } catch (error) {
+      const err = errorDetails(error);
+      return next({
+        status: err.status || 502,
+        message: err.message || "Failed to fetch activity",
+      });
+    }
+  },
+);
 
 router.post(
-  
   "/:platform/sync/:handle",
-  
+
   syncRateLimit,
   (req: Request, res: Response, next: NextFunction) => {
     if (!canRefreshProvider(req)) {
@@ -159,9 +216,8 @@ router.post(
   },
   validateHandleMiddleware,
   checkSyncCooldown,
-  
-  async (req: Request, res: Response, next: NextFunction) => {
 
+  async (req: Request, res: Response, next: NextFunction) => {
     const key = `${platformName(req)}:${handleKey(req.params.handle)}`;
     if (!getPlatformService(platformName(req), "stats")) {
       return res.status(404).json({ error: "Platform is not supported" });
@@ -169,11 +225,9 @@ router.post(
     syncCooldown.set(key, Infinity);
 
     try {
-
       const result = await syncPlatform(req.params.handle, req.params.platform);
       releaseSync(key, SYNC_COOLDOWN_MS);
       return res.json(result);
-
     } catch (error) {
       const err = errorDetails(error);
       releaseSync(key, SYNC_FAILURE_COOLDOWN_MS);
@@ -184,7 +238,7 @@ router.post(
         message: err.message || "Failed to sync platform data",
       });
     }
-    }
-)
+  },
+);
 
 module.exports = router;

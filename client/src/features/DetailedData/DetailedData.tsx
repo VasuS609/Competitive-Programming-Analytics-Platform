@@ -7,7 +7,9 @@ import { useProfile } from "../../context/useProfile";
 import { SUPPORTED_PLATFORMS } from "../../config/platforms";
 
 function DetailedData() {
-  const { ready, activePlatform, handles, setActivePlatform } = useProfile();
+  const { ready, activePlatform: preferred, handles, setActivePlatform } = useProfile();
+  const connected = SUPPORTED_PLATFORMS.filter(({ id }) => handles[id]);
+  const activePlatform = handles[preferred] ? preferred : (connected[0]?.id ?? preferred);
   const platform = SUPPORTED_PLATFORMS.find(({ id }) => id === activePlatform);
   const handle = handles[activePlatform];
 
@@ -17,12 +19,14 @@ function DetailedData() {
 
       <section className="hero">
         <p className="eyebrow">Detailed progress</p>
-        <h1>Profile data, one platform at a time.</h1>
-        <p className="hero-copy">Review ratings, recent submissions, and solved problems for your selected profile.</p>
+        <h1>Your platform profiles</h1>
+        <p className="hero-copy">
+          Review ratings, recent submissions, and solved problems for your selected profile.
+        </p>
       </section>
 
       <nav className="platform-tabs" aria-label="Platform details">
-        {SUPPORTED_PLATFORMS.map(({ id, label }) => (
+        {connected.map(({ id, label }) => (
           <button
             key={id}
             className={`tab-button ${activePlatform === id ? "active" : ""}`}
@@ -35,7 +39,11 @@ function DetailedData() {
         ))}
       </nav>
 
-      {!ready ? <p className="status-panel" role="status">Loading saved profiles…</p> : handle ? (
+      {!ready ? (
+        <p className="status-panel" role="status">
+          Loading saved profiles…
+        </p>
+      ) : handle ? (
         <DetailedDashboard
           key={`${activePlatform}:${handle}`}
           handle={handle}
@@ -44,7 +52,8 @@ function DetailedData() {
         />
       ) : (
         <div className="status-panel">
-          Add your username on <Link href="/">Home</Link> to view {platform?.label ?? activePlatform} details.
+          Add your username on <Link href="/progress">Progress</Link> to view{" "}
+          {platform?.label ?? activePlatform} details.
         </div>
       )}
     </main>

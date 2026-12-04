@@ -7,6 +7,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/progress", label: "Progress" },
   { href: "/detailed", label: "Detailed data" },
+  { href: "/upsolving", label: "Upsolving" },
 ];
 
 export default function DashboardHeader() {
@@ -19,8 +20,14 @@ export default function DashboardHeader() {
       </div>
       <nav className="app-navigation" aria-label="Primary navigation">
         {links.map(({ href, label }) => (
-          <Link key={href} href={href} className={pathname === href ? "active" : undefined}
-            aria-current={pathname === href ? "page" : undefined}>{label}</Link>
+          <Link
+            key={href}
+            href={href}
+            className={pathname === href ? "active" : undefined}
+            aria-current={pathname === href ? "page" : undefined}
+          >
+            {label}
+          </Link>
         ))}
       </nav>
     </header>

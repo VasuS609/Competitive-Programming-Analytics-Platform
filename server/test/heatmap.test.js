@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { getHeatmap, getRange, parseMonths, buildHeatmap, levelFor } = require("../services/heatmapService");
+const {
+  getHeatmap,
+  getRange,
+  parseMonths,
+  buildHeatmap,
+  levelFor,
+} = require("../services/heatmapService");
 
 const now = new Date("2026-11-13T10:00:00Z");
 
@@ -13,9 +19,14 @@ test("groups activity and reports failed platforms", async () => {
   const fetchers = {
     codeforces: async () => ({ "2026-11-10": 3 }),
     github: async () => ({ "2026-11-13": 2 }),
-    leetcode: async () => { throw new Error("LeetCode down"); },
+    leetcode: async () => {
+      throw new Error("LeetCode down");
+    },
   };
-  const result = await getHeatmap({ codeforces: "a", github: "b", leetcode: "c" }, 3, { fetchers, now });
+  const result = await getHeatmap({ codeforces: "a", github: "b", leetcode: "c" }, 3, {
+    fetchers,
+    now,
+  });
   assert.deepEqual(result.totals, { cp: 3, dsa: 0, dev: 2, total: 5 });
   assert.deepEqual(result.errors, { leetcode: "LeetCode down" });
   assert.deepEqual(result.loaded, ["codeforces", "github"]);

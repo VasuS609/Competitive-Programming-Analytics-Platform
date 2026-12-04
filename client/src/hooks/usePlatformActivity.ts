@@ -5,7 +5,11 @@ import { request } from "../api";
 
 export function usePlatformActivity(handle: string, platform: PlatformId, days = 7) {
   const [revision, setRevision] = useState(0);
-  const [state, setState] = useState<RequestState<ActivityResponse>>({ data: null, error: null, key: "" });
+  const [state, setState] = useState<RequestState<ActivityResponse>>({
+    data: null,
+    error: null,
+    key: "",
+  });
   const normalizedHandle = handle?.trim() || "";
   const key = `${platform}:${normalizedHandle}:${days}`;
 
@@ -19,9 +23,12 @@ export function usePlatformActivity(handle: string, platform: PlatformId, days =
     };
     window.addEventListener("platform-sync", handleSync);
 
-    request<ActivityResponse>(`/${platform}/activity/${encodeURIComponent(normalizedHandle)}?days=${days}`, {
-      signal: controller.signal,
-    })
+    request<ActivityResponse>(
+      `/${platform}/activity/${encodeURIComponent(normalizedHandle)}?days=${days}`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then((data) => setState({ data, error: null, key }))
       .catch((error) => {
         if (error.name !== "AbortError") setState({ data: null, error, key });

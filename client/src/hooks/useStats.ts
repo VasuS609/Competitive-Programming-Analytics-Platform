@@ -6,7 +6,11 @@ import { getCachedRequest, invalidateCachedRequest } from "./requestCache";
 import { PLATFORM_IDS } from "../config/platforms";
 
 export function useStats(handle: string, platform: PlatformId) {
-  const [state, setState] = useState<RequestState<ProfileStats>>({ data: null, error: null, key: "" });
+  const [state, setState] = useState<RequestState<ProfileStats>>({
+    data: null,
+    error: null,
+    key: "",
+  });
   const [revision, setRevision] = useState(0);
   const requestVersion = useRef(0);
 
@@ -52,15 +56,13 @@ export function useStats(handle: string, platform: PlatformId) {
       window.removeEventListener("platform-sync", handleSync);
       request.release();
     };
-    
   }, [normalizedHandle, platform, requestKey, validRequest, cacheKey, revision, query]);
 
   return {
-
     data: state.key === requestKey ? state.data : null,
     loading: validRequest && state.key !== requestKey,
     error: state.key === requestKey ? state.error : null,
-    
+
     retry: () => {
       invalidateCachedRequest(cacheKey);
       requestVersion.current += 1;

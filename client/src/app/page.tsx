@@ -1,5 +1,9 @@
-import Dashboard from "../features/Dashboards/Dashboard";
+import DashboardHeader from "../components/DashboardHeader";
 
 export default function HomePage() {
-  return <Dashboard />;
+  return (
+    <main className="app-shell">
+      <DashboardHeader />
+    </main>
+  );
 }

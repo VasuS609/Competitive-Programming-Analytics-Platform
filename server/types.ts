@@ -34,8 +34,11 @@ export type CodeforcesSubmission = {
 };
 
 export function isCodeforcesSubmission(value: unknown): value is CodeforcesSubmission {
-  if (!isRecord(value) ||
-      (value.creationTimeSeconds !== undefined && typeof value.creationTimeSeconds !== "number")) return false;
+  if (
+    !isRecord(value) ||
+    (value.creationTimeSeconds !== undefined && typeof value.creationTimeSeconds !== "number")
+  )
+    return false;
   if (value.id !== undefined && typeof value.id !== "number") return false;
   if (value.problem !== undefined && !isRecord(value.problem)) return false;
   return true;
@@ -78,7 +81,9 @@ export function isRecord(value: unknown): value is JsonRecord {
 export function errorDetails(value: unknown): ErrorDetails {
   if (value instanceof Error) return value as ErrorDetails;
   if (isRecord(value)) {
-    const error = new Error(typeof value.message === "string" ? value.message : "Unknown error") as ErrorDetails;
+    const error = new Error(
+      typeof value.message === "string" ? value.message : "Unknown error",
+    ) as ErrorDetails;
     if (typeof value.status === "number") error.status = value.status;
     if (typeof value.retryAfter === "number") error.retryAfter = value.retryAfter;
     if (typeof value.isUserFacing === "boolean") error.isUserFacing = value.isUserFacing;

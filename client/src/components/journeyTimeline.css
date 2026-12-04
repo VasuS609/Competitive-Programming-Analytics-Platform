@@ -9,79 +9,219 @@
   --journey-gold: #f5c94e;
 }
 
-.journey-head { margin-bottom: 20px; }
+.journey-head {
+  margin-bottom: 20px;
+}
 .journey-head h2 {
   margin: 0;
   color: var(--journey-ink);
   font-size: clamp(1.55rem, 2.5vw, 2rem);
   font-weight: 700;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   line-height: 1.15;
 }
-.journey-head p, .journey > p { margin: 8px 0; color: var(--journey-muted); font-size: .9rem; line-height: 1.5; }
-.journey-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.journey-head p,
+.journey > p {
+  margin: 8px 0;
+  color: var(--journey-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.journey-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
 .journey-map {
   --bend: clamp(10px, 2.5vw, 26px);
   --rail: #969c8c;
   --axis: 38px;
   margin: 8px calc(var(--bend) + 3px) 4px;
 }
-.journey-row { display: flex; position: relative; isolation: isolate; min-height: 118px; }
-.journey-row.backwards { flex-direction: row-reverse; }
-.journey-row::before {
-  content: ""; position: absolute; top: var(--axis); left: 0; right: 0;
-  border-top: 2px dotted var(--rail); z-index: -1;
+.journey-row {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  min-height: 118px;
 }
-.journey-row:first-child::before { left: calc(50% / var(--columns)); }
-.journey-row:last-child::before { right: calc(100% - (var(--used) - .5) * 100% / var(--columns)); }
-.journey-row.backwards:last-child::before { right: 0; left: calc(100% - (var(--used) - .5) * 100% / var(--columns)); }
+.journey-row.backwards {
+  flex-direction: row-reverse;
+}
+.journey-row::before {
+  content: "";
+  position: absolute;
+  top: var(--axis);
+  left: 0;
+  right: 0;
+  border-top: 2px dotted var(--rail);
+  z-index: -1;
+}
+.journey-row:first-child::before {
+  left: calc(50% / var(--columns));
+}
+.journey-row:last-child::before {
+  right: calc(100% - (var(--used) - 0.5) * 100% / var(--columns));
+}
+.journey-row.backwards:last-child::before {
+  right: 0;
+  left: calc(100% - (var(--used) - 0.5) * 100% / var(--columns));
+}
 .journey-row:not(:last-child)::after {
-  content: ""; position: absolute; top: var(--axis); height: calc(100% + 2px); width: var(--bend);
-  right: calc(-1 * var(--bend)); border: 2px dotted var(--rail); border-left: 0;
-  border-radius: 0 100% 100% 0 / 0 50% 50% 0; z-index: -1;
+  content: "";
+  position: absolute;
+  top: var(--axis);
+  height: calc(100% + 2px);
+  width: var(--bend);
+  right: calc(-1 * var(--bend));
+  border: 2px dotted var(--rail);
+  border-left: 0;
+  border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+  z-index: -1;
 }
 .journey-row.backwards:not(:last-child)::after {
-  right: auto; left: calc(-1 * var(--bend)); border: 2px dotted var(--rail); border-right: 0;
+  right: auto;
+  left: calc(-1 * var(--bend));
+  border: 2px dotted var(--rail);
+  border-right: 0;
   border-radius: 100% 0 0 100% / 50% 0 0 50%;
 }
 .journey-stop {
-  flex: 0 0 calc(100% / var(--columns)); min-width: 0; display: grid;
-  justify-items: center; align-content: start; grid-template-rows: 22px 34px auto auto;
-  border: 0; background: transparent; color: var(--journey-ink); padding: 0 4px 12px; text-align: center;
+  flex: 0 0 calc(100% / var(--columns));
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  grid-template-rows: 22px 34px auto auto;
+  border: 0;
+  background: transparent;
+  color: var(--journey-ink);
+  padding: 0 4px 12px;
+  text-align: center;
 }
-.journey-stop time { align-self: end; color: var(--journey-muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
+.journey-stop time {
+  align-self: end;
+  color: var(--journey-muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
 .journey-dot {
-  width: 14px; height: 14px; align-self: center; border-radius: 50%;
-  background: var(--journey-gold); border: 2px solid #9e741b;
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--journey-gold);
+  border: 2px solid #9e741b;
 }
-.journey-dot.origin { width: 19px; height: 19px; }
-.journey-stop[aria-pressed=true] .journey-dot {
-  background: #594722; border-color: #594722; box-shadow: 0 0 0 3px #f5f7f2, 0 0 0 5px #c39936;
+.journey-dot.origin {
+  width: 19px;
+  height: 19px;
 }
-.journey-stop:focus-visible, .journey-pager button:focus-visible { outline: 2px solid #315a48; outline-offset: -2px; border-radius: 7px; }
-.journey-stop:hover .journey-label { text-decoration: underline; text-underline-offset: 2px; }
-.journey-label { font-size: .9rem; font-weight: 700; line-height: 1.25; max-width: 18ch; overflow-wrap: anywhere; }
-.journey-source { margin-top: 3px; color: var(--journey-muted); font-size: .72rem; }
+.journey-stop[aria-pressed="true"] .journey-dot {
+  background: #594722;
+  border-color: #594722;
+  box-shadow:
+    0 0 0 3px #f5f7f2,
+    0 0 0 5px #c39936;
+}
+.journey-stop:focus-visible,
+.journey-pager button:focus-visible {
+  outline: 2px solid #315a48;
+  outline-offset: -2px;
+  border-radius: 7px;
+}
+.journey-stop:hover .journey-label {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.journey-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 18ch;
+  overflow-wrap: anywhere;
+}
+.journey-source {
+  margin-top: 3px;
+  color: var(--journey-muted);
+  font-size: 0.72rem;
+}
 .journey-memory {
-  display: flex; flex-direction: column; align-self: stretch; min-width: 0;
-  background: #faf6e9; border: 1px solid #e7dcb7; border-radius: 12px; overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  background: #faf6e9;
+  border: 1px solid #e7dcb7;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
 }
-.journey-story { flex: 1; padding: 20px 20px 16px; }
-.journey-byline { color: #67562e; font-size: .76rem; font-weight: 700; }
-.journey-byline span { margin-inline: .18em; }
+.journey-story {
+  flex: 1;
+  padding: 20px 20px 16px;
+}
+.journey-byline {
+  color: #67562e;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.journey-byline span {
+  margin-inline: 0.18em;
+}
 .journey-story h3 {
-  margin: 9px 0 8px; color: #332f21; font: 600 clamp(1.35rem, 2.2vw, 1.7rem)/1.15 Georgia, serif; letter-spacing: -.025em;
+  margin: 9px 0 8px;
+  color: #332f21;
+  font:
+    600 clamp(1.35rem, 2.2vw, 1.7rem) / 1.15 Georgia,
+    serif;
+  letter-spacing: -0.025em;
 }
-.journey-story p { margin: 0; color: #4a473b; font-size: .91rem; line-height: 1.55; }
-.journey-pager { display: flex; gap: 6px; align-items: center; margin: 0 18px; padding: 10px 0; border-top: 1px solid #e3d7b5; }
-.journey-pager span { margin-right: auto; color: #655b43; font-size: .76rem; font-variant-numeric: tabular-nums; }
+.journey-story p {
+  margin: 0;
+  color: #4a473b;
+  font-size: 0.91rem;
+  line-height: 1.55;
+}
+.journey-pager {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 18px;
+  padding: 10px 0;
+  border-top: 1px solid #e3d7b5;
+}
+.journey-pager span {
+  margin-right: auto;
+  color: #655b43;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
 .journey-pager button {
-  display: grid; place-items: center; width: 36px; height: 36px;
-  border: 1px solid #baad8a; border-radius: 50%; background: #fffcf3; color: #433c28; font-size: 1.1rem;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #baad8a;
+  border-radius: 50%;
+  background: #fffcf3;
+  color: #433c28;
+  font-size: 1.1rem;
 }
-.journey-pager button:disabled { opacity: .38; cursor: default; }
-.journey-pager button:enabled:hover { background: #f4e7bf; }
+.journey-pager button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.journey-pager button:enabled:hover {
+  background: #f4e7bf;
+}
 @container (min-width: 800px) {
-  .journey-body { grid-template-columns: minmax(0, 1fr) minmax(230px, 26%); gap: 24px; }
-  .journey-memory { position: sticky; top: 20px; align-self: start; }
+  .journey-body {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 26%);
+    gap: 24px;
+  }
+  .journey-memory {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
 }

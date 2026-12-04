@@ -30,8 +30,12 @@ async function getCFNotAcceptedSubmissions(handle: string, days = 7) {
   return (await fetchSubmissions(handle))
     .filter((submission: CodeforcesSubmission) => {
       const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
-      return Boolean(submission.problem && classifyVerdict(submission.verdict) === "notAccepted" &&
-        date && dates.has(date));
+      return Boolean(
+        submission.problem &&
+          classifyVerdict(submission.verdict) === "notAccepted" &&
+          date &&
+          dates.has(date),
+      );
     })
     .map(toSubmission);
 }
@@ -41,7 +45,6 @@ async function getCFNotAcceptedActivity(handle: string, days = 7) {
   const byDate: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
 
   for (const row of rows) {
-
     const entry = byDate[row.date] || { submissions: 0, accepted: 0, nonAccepted: 0 };
     entry.submissions += 1;
     entry.nonAccepted += 1;

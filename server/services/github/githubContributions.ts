@@ -7,7 +7,12 @@ import type { DateRange } from "../../types";
 import { isRecord } from "../../types";
 
 type ContributionType = "openedPR" | "review" | "issue";
-type Contribution = { date: string; type: "commit" | ContributionType; count?: number; repository?: string };
+type Contribution = {
+  date: string;
+  type: "commit" | ContributionType;
+  count?: number;
+  repository?: string;
+};
 type QueryVariables = { login: string; from: string; to: string; first: number; after?: string };
 type GithubPage<T> = { nodes: T[]; pageInfo: { hasNextPage: boolean; endCursor?: string | null } };
 type CommitNode = { occurredAt: string; commitCount: number };
@@ -24,11 +29,9 @@ type CommitRead = { rows: Contribution[]; limits: string[] };
 type ContributionResult = { rows: Contribution[]; complete: boolean; reason: string };
 
 const connections: Record<ContributionType, [string, string]> = {
-
   openedPR: ["pullRequestContributions", "pullRequest"],
   review: ["pullRequestReviewContributions", "pullRequest"],
   issue: ["issueContributions", "issue"],
-
 };
 
 const pageInfo = "pageInfo { hasNextPage endCursor }";
@@ -67,16 +70,18 @@ async function queryCollection(
 }
 
 function contributionDay(node: { occurredAt: string }): string {
-
   const day = safeDay(Date.parse(node?.occurredAt) / 1000);
   if (!day) throw new Error("Invalid GitHub contribution date");
   return day;
-
 }
 
 function checkPage<T>(page: unknown): asserts page is GithubPage<T> {
-  if (!isRecord(page) || !Array.isArray(page.nodes) || !isRecord(page.pageInfo) ||
-      typeof page.pageInfo.hasNextPage !== "boolean") {
+  if (
+    !isRecord(page) ||
+    !Array.isArray(page.nodes) ||
+    !isRecord(page.pageInfo) ||
+    typeof page.pageInfo.hasNextPage !== "boolean"
+  ) {
     throw new Error("Invalid GitHub contribution page");
   }
 }
@@ -92,9 +97,14 @@ const commitFields = `
 function readCommits(data: ContributionCollection): CommitRead {
   const groups = data.commitContributionsByRepository;
 
-  if (!Array.isArray(groups) || ![data.totalCommitContributions, data.restrictedContributionsCount,
-    data.totalRepositoriesWithContributedCommits].every((value) =>
-    typeof value === "number" && Number.isSafeInteger(value) && value >= 0)) {
+  if (
+    !Array.isArray(groups) ||
+    ![
+      data.totalCommitContributions,
+      data.restrictedContributionsCount,
+      data.totalRepositoriesWithContributedCommits,
+    ].every((value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
+  ) {
     throw new Error("Invalid GitHub contribution totals");
   }
 
@@ -104,13 +114,18 @@ function readCommits(data: ContributionCollection): CommitRead {
 
   let commits = 0;
   for (const rawGroup of groups) {
-    if (!isRecord(rawGroup) || !isRecord(rawGroup.repository)) throw new Error("Invalid GitHub contribution group");
+    if (!isRecord(rawGroup) || !isRecord(rawGroup.repository))
+      throw new Error("Invalid GitHub contribution group");
     const group = rawGroup as unknown as CommitGroup;
     checkPage(group.contributions);
-    
+
     if (group.contributions.pageInfo.hasNextPage) limits.push("Commit detail was truncated.");
     for (const node of group.contributions.nodes) {
-      if (!Number.isSafeInteger(node?.commitCount) || node.commitCount < 0 || !group.repository?.id) {
+      if (
+        !Number.isSafeInteger(node?.commitCount) ||
+        node.commitCount < 0 ||
+        !group.repository?.id
+      ) {
         throw new Error("Invalid GitHub commit contribution");
       }
       const date = contributionDay(node);
@@ -121,7 +136,10 @@ function readCommits(data: ContributionCollection): CommitRead {
       rows.push({ date, type: "commit", count: node.commitCount, repository: group.repository.id });
     }
   }
-  if (groups.length < data.totalRepositoriesWithContributedCommits || commits < data.totalCommitContributions) {
+  if (
+    groups.length < data.totalRepositoriesWithContributedCommits ||
+    commits < data.totalCommitContributions
+  ) {
     limits.push("Some commit contributions were outside the returned repository groups.");
   }
   return { rows, limits };
@@ -150,8 +168,10 @@ async function expandCommits(
     const first: CommitRead = await expandCommits(left, leftVariables, token, budget);
     const second: CommitRead = await expandCommits(right, rightVariables, token, budget);
     const rows: Contribution[] = [...first.rows, ...second.rows];
-    if (rows.reduce((sum, row) => sum + (row.count ?? 0), 0) <
-        current.rows.reduce((sum, row) => sum + (row.count ?? 0), 0)) {
+    if (
+      rows.reduce((sum, row) => sum + (row.count ?? 0), 0) <
+      current.rows.reduce((sum, row) => sum + (row.count ?? 0), 0)
+    ) {
       return current;
     }
     return { rows, limits: [...first.limits, ...second.limits] };
@@ -161,15 +181,26 @@ async function expandCommits(
   }
 }
 
-async function fetchContributions(handle: string, range: DateRange, token: string): Promise<ContributionResult> {
+async function fetchContributions(
+  handle: string,
+  range: DateRange,
+  token: string,
+): Promise<ContributionResult> {
   const variables = {
-    login: handle, from: range.from + "T00:00:00Z", to: range.to + "T23:59:59.999Z",
+    login: handle,
+    from: range.from + "T00:00:00Z",
+    to: range.to + "T23:59:59.999Z",
     first: github.pageSize,
   };
-  const fields = commitFields + (Object.keys(connections) as ContributionType[]).map(type => connectionField(type)).join("\n");
+  const fields =
+    commitFields +
+    (Object.keys(connections) as ContributionType[])
+      .map((type) => connectionField(type))
+      .join("\n");
   const data = await queryCollection(token, variables, fields);
   const { rows, limits } = await expandCommits(data, variables, token, { remaining: 6 });
-  if (data.restrictedContributionsCount) limits.push("Private contribution details are unavailable.");
+  if (data.restrictedContributionsCount)
+    limits.push("Private contribution details are unavailable.");
 
   for (const type of Object.keys(connections) as ContributionType[]) {
     let page: unknown = data[type];
@@ -179,7 +210,8 @@ async function fetchContributions(handle: string, range: DateRange, token: strin
       checkPage(page);
       const currentPage = page as GithubPage<ContributionNode>;
       for (const node of currentPage.nodes) {
-        if (!node?.item?.id || !node.item.repository?.id) throw new Error("Invalid GitHub contribution");
+        if (!node?.item?.id || !node.item.repository?.id)
+          throw new Error("Invalid GitHub contribution");
         if (seen.has(node.item.id)) continue;
         seen.add(node.item.id);
         rows.push({ date: contributionDay(node), type, repository: node.item.repository.id });
@@ -188,7 +220,12 @@ async function fetchContributions(handle: string, range: DateRange, token: strin
       const after = currentPage.pageInfo.endCursor;
       if (!after || cursors.has(after)) throw new Error("Invalid GitHub pagination cursor");
       cursors.add(after);
-      const next = await queryCollection(token, { ...variables, after }, connectionField(type, ", after: $after"), true);
+      const next = await queryCollection(
+        token,
+        { ...variables, after },
+        connectionField(type, ", after: $after"),
+        true,
+      );
       page = next[type];
     }
   }

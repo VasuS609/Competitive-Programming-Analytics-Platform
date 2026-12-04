@@ -12,9 +12,12 @@ function canRefreshProvider(req: Request): boolean {
     return timingSafeEqual(digest(authorization), digest(`Bearer ${expected}`));
   }
   const address = req.socket.remoteAddress;
-  return process.env.NODE_ENV !== "production" &&
-    !req.get("forwarded") && !req.get("x-forwarded-for") &&
-    ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address ?? "");
+  return (
+    process.env.NODE_ENV !== "production" &&
+    !req.get("forwarded") &&
+    !req.get("x-forwarded-for") &&
+    ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(address ?? "")
+  );
 }
 
 module.exports = { canRefreshProvider };

@@ -6,7 +6,8 @@ import type { MetricCoverage } from "../../types";
 type ContributionType = "commit" | "openedPR" | "review" | "issue";
 type Contribution = { date: string; type: ContributionType; count?: number; repository?: string };
 
-const scopeNote = "Merged PRs are excluded: the collection indexes PR openings. Daily commit counts do not identify merge commits. Review contributions represent the latest submitted review per PR.";
+const scopeNote =
+  "Merged PRs are excluded: the collection indexes PR openings. Daily commit counts do not identify merge commits. Review contributions represent the latest submitted review per PR.";
 
 // Input is one dated contribution (or a daily commit count per repository).
 // An events fallback supplies only UTC days with observed public activity.
@@ -21,7 +22,8 @@ function devScore(
   const repositories = new Map<string, Set<string>>();
   const unknownRepositories = new Set<string>();
   for (const day of days.values()) {
-    if (pointsCoverage.complete) Object.assign(day, { commit: 0, openedPR: 0, review: 0, issue: 0 });
+    if (pointsCoverage.complete)
+      Object.assign(day, { commit: 0, openedPR: 0, review: 0, issue: 0 });
   }
   if (available) {
     for (const { date, type, count = 1, repository } of contributions) {
@@ -35,9 +37,10 @@ function devScore(
       const oldCount = typeof currentCount === "number" ? currentCount : 0;
       const newCount = oldCount + count;
       day[type] = newCount;
-      const credited = type === "commit"
-        ? Math.min(newCount, dev.commitCap) - Math.min(oldCount, dev.commitCap)
-        : count;
+      const credited =
+        type === "commit"
+          ? Math.min(newCount, dev.commitCap) - Math.min(oldCount, dev.commitCap)
+          : count;
       day.points = (typeof day.points === "number" ? day.points : 0) + credited * dev[type];
       const week = monday(day.date);
       if (repository) {
@@ -60,8 +63,10 @@ function devScore(
     const known = pointsCoverage.complete && !unknownRepositories.has(week.week);
     week.repositories = known ? (repositories.get(week.week)?.size ?? 0) : null;
   }
-  const reason = available ? [sourceCoverage.reason, scopeNote].filter(Boolean).join(" ") :
-    (sourceCoverage.reason || "No GitHub token configured / public push activity is limited to 30 days and 300 events");
+  const reason = available
+    ? [sourceCoverage.reason, scopeNote].filter(Boolean).join(" ")
+    : sourceCoverage.reason ||
+      "No GitHub token configured / public push activity is limited to 30 days and 300 events";
   return { daily, weekly: weeks, coverage: { ...sourceCoverage, complete: false, reason } };
 }
 

@@ -34,13 +34,15 @@ function buildLeetcodeDaily(
     if (!oldest || date < oldest) oldest = date;
   }
   const truncated = (acList || []).length >= LIKELY_CAP;
-  const coverageStart = truncated && oldest ? nextDay(oldest) : dates[0] ?? "";
+  const coverageStart = truncated && oldest ? nextDay(oldest) : (dates[0] ?? "");
   return dates.flatMap((date) => {
     const total = totals[date] || 0;
     const covered = date >= coverageStart;
     const accepted = covered ? acceptedByDate[date] || 0 : 0;
     const submissions = Math.max(total, accepted);
-    return submissions ? [{ date, submissions, accepted, nonAccepted: covered ? submissions - accepted : 0 }] : [];
+    return submissions
+      ? [{ date, submissions, accepted, nonAccepted: covered ? submissions - accepted : 0 }]
+      : [];
   });
 }
 
@@ -50,21 +52,29 @@ async function getLeetcodeDailyStats(handle: string, days = 7) {
   const { getLCStats } = require("./lcService");
   const activeClient: LCClient = client ?? new LeetCode();
   client = activeClient;
-  const stats: { recentSubmissionList?: LeetCodeSubmission[] | null; submissionCalendar?: string | Record<string, unknown> | null } =
-    await getLCStats(handle);
+  const stats: {
+    recentSubmissionList?: LeetCodeSubmission[] | null;
+    submissionCalendar?: string | Record<string, unknown> | null;
+  } = await getLCStats(handle);
   let acList: LeetCodeSubmission[];
   try {
-    const response: unknown = await activeClient.graphql({ query: RECENT_AC_QUERY, variables: { username: handle, limit: 100 } });
+    const response: unknown = await activeClient.graphql({
+      query: RECENT_AC_QUERY,
+      variables: { username: handle, limit: 100 },
+    });
     const data = isRecord(response) && isRecord(response.data) ? response.data : {};
     acList = Array.isArray(data.recentAcSubmissionList)
-      ? data.recentAcSubmissionList as LeetCodeSubmission[]
+      ? (data.recentAcSubmissionList as LeetCodeSubmission[])
       : [];
   } catch {
-    acList = (stats.recentSubmissionList || []).filter((submission) => submission.statusDisplay === "Accepted");
+    acList = (stats.recentSubmissionList || []).filter(
+      (submission) => submission.statusDisplay === "Accepted",
+    );
   }
-  const parsedCalendar: unknown = typeof stats.submissionCalendar === "string"
-    ? JSON.parse(stats.submissionCalendar || "{}")
-    : stats.submissionCalendar || {};
+  const parsedCalendar: unknown =
+    typeof stats.submissionCalendar === "string"
+      ? JSON.parse(stats.submissionCalendar || "{}")
+      : stats.submissionCalendar || {};
   const calendar = isRecord(parsedCalendar) ? parsedCalendar : {};
   return buildLeetcodeDaily(calendar, acList, days);
 }

@@ -5,7 +5,11 @@ import { syncPlatform as requestPlatformSync } from "../api";
 import { invalidateCachedRequest, invalidateCachedRequestsByPrefix } from "./requestCache";
 
 export function usePlatformSync(platform: PlatformId, handle: string) {
-  const [state, setState] = useState<{ data: SyncResult | null; error: Error | null; loading: boolean }>({ data: null, error: null, loading: false });
+  const [state, setState] = useState<{
+    data: SyncResult | null;
+    error: Error | null;
+    loading: boolean;
+  }>({ data: null, error: null, loading: false });
 
   async function sync() {
     const normalizedHandle = handle?.trim() || "";
@@ -20,18 +24,21 @@ export function usePlatformSync(platform: PlatformId, handle: string) {
       invalidateCachedRequestsByPrefix("progress:");
       invalidateCachedRequestsByPrefix(`${platform}:${normalizedHandle}:`);
 
-      window.dispatchEvent(new CustomEvent<PlatformSyncEvent["detail"]>("platform-sync", {
-        detail: { platform, handle: normalizedHandle, data },
-      }));
+      window.dispatchEvent(
+        new CustomEvent<PlatformSyncEvent["detail"]>("platform-sync", {
+          detail: { platform, handle: normalizedHandle, data },
+        }),
+      );
 
       setState({ data, error: null, loading: false });
       return data;
-
     } catch (error) {
-
-      setState({ data: null, error: error instanceof Error ? error : new Error(String(error)), loading: false });
+      setState({
+        data: null,
+        error: error instanceof Error ? error : new Error(String(error)),
+        loading: false,
+      });
       return null;
-      
     }
   }
 

@@ -8,8 +8,14 @@ test("HTTP success containing HTML is an API error", async () => {
 });
 
 test("rate limiting preserves a provider message or the HTTP status", async () => {
-  await assert.rejects(readJsonResponse(Response.json({ error: "Retry in a minute" }, { status: 429 })), /Retry in a minute/);
-  await assert.rejects(readJsonResponse(new Response("Too many requests", { status: 429 })), /HTTP 429/);
+  await assert.rejects(
+    readJsonResponse(Response.json({ error: "Retry in a minute" }, { status: 429 })),
+    /Retry in a minute/,
+  );
+  await assert.rejects(
+    readJsonResponse(new Response("Too many requests", { status: 429 })),
+    /HTTP 429/,
+  );
 });
 
 test("heatmap payloads require all data that the dashboard reads", () => {

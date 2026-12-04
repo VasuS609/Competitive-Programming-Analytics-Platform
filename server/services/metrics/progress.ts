@@ -37,7 +37,8 @@ function weekRange(weeks: number, to: string): DateRange {
 const leetcode: Provider = async (handle) => {
   const stats = await getLCStats(handle);
   if (!stats.recentSubmissionsAvailable) throw new Error("Recent submissions unavailable");
-  return (range) => dsaScore(stats.recentSubmissions, { ...range, complete: false }) as ProgressScore;
+  return (range) =>
+    dsaScore(stats.recentSubmissions, { ...range, complete: false }) as ProgressScore;
 };
 
 const codeforces: Provider = async (handle, _historyRange, status) => {
@@ -48,27 +49,34 @@ const codeforces: Provider = async (handle, _historyRange, status) => {
     return null;
   });
   const [submissions, stats, history] = await Promise.all([
-    fetchSubmissions(handle), getCFStats(handle), historyRequest,
+    fetchSubmissions(handle),
+    getCFStats(handle),
+    historyRequest,
   ]);
-  return (range) => cpScore(
-    submissions,
-    typeof stats.rating === "number" ? stats.rating : null,
-    history,
-    { ...range, complete: true },
-  ) as ProgressScore;
+  return (range) =>
+    cpScore(submissions, typeof stats.rating === "number" ? stats.rating : null, history, {
+      ...range,
+      complete: true,
+    }) as ProgressScore;
 };
 
 const github: Provider = async (handle, historyRange, status, allowGithubToken) => {
-  let reason = "No GitHub token configured / public push activity is limited to 30 days and 300 events";
+  let reason =
+    "No GitHub token configured / public push activity is limited to 30 days and 300 events";
   if (!allowGithubToken && process.env.GITHUB_TOKEN?.trim()) {
     reason = "GitHub contribution details require authorized access.";
   }
   if (allowGithubToken && process.env.GITHUB_TOKEN?.trim()) {
     try {
-      const { rows, complete, reason: limitation } = await getGithubContributions(handle, historyRange);
-      return range => devScore(rows, { ...range, complete, reason: limitation });
+      const {
+        rows,
+        complete,
+        reason: limitation,
+      } = await getGithubContributions(handle, historyRange);
+      return (range) => devScore(rows, { ...range, complete, reason: limitation });
     } catch {
-      reason = "GitHub contributions unavailable / public push activity is limited to 30 days and 300 events";
+      reason =
+        "GitHub contributions unavailable / public push activity is limited to 30 days and 300 events";
       status.github = { ok: false, error: "GitHub contributions unavailable" };
     }
   }
@@ -86,22 +94,33 @@ async function getProgress(
   handles: Partial<Record<Platform, string>>,
   weeks: number,
   {
-  now = new Date(), providers = { leetcode, codeforces, github }, allowGithubToken = false,
-}: {
-  now?: Date;
-  providers?: Record<Platform, Provider>;
-  allowGithubToken?: boolean;
-} = {}) {
+    now = new Date(),
+    providers = { leetcode, codeforces, github },
+    allowGithubToken = false,
+  }: {
+    now?: Date;
+    providers?: Record<Platform, Provider>;
+    allowGithubToken?: boolean;
+  } = {},
+) {
   const to = toUTCDateString(now);
   const range = weekRange(weeks, to);
   const historyRange = weekRange(Math.max(weeks, rules.calendar.baselineWeeks + 1), to);
   const platformStatus: Partial<Record<Platform, PlatformStatus>> = {};
 
-  async function track(platform: Platform, unavailable: () => ProgressScore): Promise<ProgressScore> {
+  async function track(
+    platform: Platform,
+    unavailable: () => ProgressScore,
+  ): Promise<ProgressScore> {
     const handle = handles[platform];
     if (handle) {
       try {
-        const score = await providers[platform](handle, historyRange, platformStatus, allowGithubToken);
+        const score = await providers[platform](
+          handle,
+          historyRange,
+          platformStatus,
+          allowGithubToken,
+        );
         const result = score(range);
         const history = range.from === historyRange.from ? result : score(historyRange);
         result.baselineMedian = baselineMedian(history.weekly, to);
@@ -112,7 +131,9 @@ async function getProgress(
       }
     }
     const result = unavailable();
-    result.coverage.reason = handle ? platformStatus[platform]?.error ?? platform + " activity is unavailable" : "Connect your handle";
+    result.coverage.reason = handle
+      ? (platformStatus[platform]?.error ?? platform + " activity is unavailable")
+      : "Connect your handle";
     result.baselineMedian = null;
     return result;
   }
@@ -126,8 +147,15 @@ async function getProgress(
   if (handles.leetcode) connected.push(dsa.daily);
   if (handles.codeforces) connected.push(cp.daily);
   if (handles.github) connected.push(dev.daily);
-  return { range: { ...range, weeks }, dsa, cp, dev,
-    activeDays: activeDays(...(connected.length ? connected : [dsa.daily])), platformStatus, rules };
+  return {
+    range: { ...range, weeks },
+    dsa,
+    cp,
+    dev,
+    activeDays: activeDays(...(connected.length ? connected : [dsa.daily])),
+    platformStatus,
+    rules,
+  };
 }
 
 module.exports = { getProgress };

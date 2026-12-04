@@ -18,7 +18,9 @@ function normalize(submission: LeetCodeSubmission) {
     tags: [],
     verdict: submission.statusDisplay || "Not accepted",
     programmingLanguage: null,
-    problemUrl: submission.titleSlug ? `https://leetcode.com/problems/${submission.titleSlug}/` : null,
+    problemUrl: submission.titleSlug
+      ? `https://leetcode.com/problems/${submission.titleSlug}/`
+      : null,
   };
 }
 
@@ -26,8 +28,10 @@ async function getLCNotAcceptedSubmissions(handle: string, days = 7) {
   const dates = new Set(getLastNDates(days));
   const stats: LeetCodeStats = await getLCStats(handle);
   return (stats.recentSubmissions || [])
-    .filter((submission: LeetCodeSubmission) => submission.statusDisplay !== "Accepted" &&
-      dates.has(safeDay(submission.timestamp)))
+    .filter(
+      (submission: LeetCodeSubmission) =>
+        submission.statusDisplay !== "Accepted" && dates.has(safeDay(submission.timestamp)),
+    )
     .map(normalize);
 }
 

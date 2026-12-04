@@ -5,8 +5,13 @@ import type { LeetCodeSubmission, MetricCoverage } from "../../types";
 
 function dsaScore(submissions: LeetCodeSubmission[] | null, range: MetricCoverage) {
   const missing = !Array.isArray(submissions);
-  const coverage = { ...range, complete: false, reason: missing ? "LeetCode submissions unavailable" :
-    "Recent submissions only; earlier accepts and activity may be missing." };
+  const coverage = {
+    ...range,
+    complete: false,
+    reason: missing
+      ? "LeetCode submissions unavailable"
+      : "Recent submissions only; earlier accepts and activity may be missing.",
+  };
   const days = calendarDays(coverage);
   const first = new Map();
   for (const submission of submissions ?? []) {
@@ -39,7 +44,12 @@ function dsaScore(submissions: LeetCodeSubmission[] | null, range: MetricCoverag
       day.solved ??= 0;
     }
   }
-  return { daily, weekly: weekly(daily, coverage), coverage, unknownDifficulty: missing ? null : unknownDifficulty };
+  return {
+    daily,
+    weekly: weekly(daily, coverage),
+    coverage,
+    unknownDifficulty: missing ? null : unknownDifficulty,
+  };
 }
 
 module.exports = { dsaScore };

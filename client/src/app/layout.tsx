@@ -11,7 +11,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><ProfileProvider>{children}</ProfileProvider></body>
+      <body>
+        <ProfileProvider>{children}</ProfileProvider>
+      </body>
     </html>
   );
 }

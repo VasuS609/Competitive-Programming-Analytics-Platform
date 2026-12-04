@@ -7,7 +7,6 @@ import { errorDetails } from "../types";
 
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-   
     const handles: Partial<Record<Platform, string>> = {};
 
     for (const platform of PLATFORMS as Platform[]) {
@@ -15,14 +14,15 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       if (!raw) continue;
       try {
         handles[platform] = validateHandle(String(raw));
-      } catch {
-      
-      }
+      } catch {}
     }
     return res.json(await getHeatmap(handles, parseMonths(req.query.months)));
   } catch (error) {
     const err = errorDetails(error);
-    return next({ status: err.status || 502, message: err.message || "Failed to build activity heatmap" });
+    return next({
+      status: err.status || 502,
+      message: err.message || "Failed to build activity heatmap",
+    });
   }
 });
 

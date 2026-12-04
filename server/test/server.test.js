@@ -45,7 +45,9 @@ test("development accepts the default Vite origin without an environment file", 
       }
     });
   `;
-  await promisify(execFile)(process.execPath, ["-e", script], { cwd: require("node:path").join(__dirname, "..") });
+  await promisify(execFile)(process.execPath, ["-e", script], {
+    cwd: require("node:path").join(__dirname, ".."),
+  });
 });
 
 test("route files can all be required", () => {
@@ -112,17 +114,47 @@ test("validateHandle: accepts valid handles", () => {
 });
 
 test("validateHandle: rejects empty handle", () => {
-  assert.throws(() => validateHandle(""), (err) => { assert.equal(err.status, 400); return true; });
-  assert.throws(() => validateHandle("   "), (err) => { assert.equal(err.status, 400); return true; });
+  assert.throws(
+    () => validateHandle(""),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    },
+  );
+  assert.throws(
+    () => validateHandle("   "),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    },
+  );
 });
 
 test("validateHandle: rejects handle > 40 chars", () => {
-  assert.throws(() => validateHandle("a".repeat(41)), (err) => { assert.equal(err.status, 400); return true; });
+  assert.throws(
+    () => validateHandle("a".repeat(41)),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    },
+  );
 });
 
 test("validateHandle: rejects handle with forbidden characters", () => {
-  assert.throws(() => validateHandle("bad handle!"), (err) => { assert.equal(err.status, 400); return true; });
-  assert.throws(() => validateHandle("x@y"), (err) => { assert.equal(err.status, 400); return true; });
+  assert.throws(
+    () => validateHandle("bad handle!"),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    },
+  );
+  assert.throws(
+    () => validateHandle("x@y"),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    },
+  );
 });
 
 for (const verdict of ["COMPILATION_ERROR", "SKIPPED", "TESTING", "CHALLENGED"]) {
@@ -152,13 +184,14 @@ test("heatmap: groups activity and reports failed platforms", async () => {
   const fetchers = {
     codeforces: async () => ({ "2026-11-10": 3 }),
     github: async () => ({ "2026-11-13": 2 }),
-    leetcode: async () => { throw new Error("LeetCode down"); },
+    leetcode: async () => {
+      throw new Error("LeetCode down");
+    },
   };
-  const result = await getHeatmap(
-    { codeforces: "a", github: "b", leetcode: "c" },
-    3,
-    { fetchers, now: NOW },
-  );
+  const result = await getHeatmap({ codeforces: "a", github: "b", leetcode: "c" }, 3, {
+    fetchers,
+    now: NOW,
+  });
   assert.deepEqual(result.totals, { cp: 3, dsa: 0, dev: 2, total: 5 });
   assert.deepEqual(result.errors, { leetcode: "LeetCode down" });
   assert.deepEqual(result.loaded, ["codeforces", "github"]);
@@ -233,9 +266,10 @@ test("httpClient times out while reading the upstream response body", async (t) 
   const { fetchJson } = require("../utils/httpClient");
   t.mock.method(globalThis, "fetch", async (_url, { signal }) => ({
     ok: true,
-    json: () => new Promise((_resolve, reject) => {
-      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-    }),
+    json: () =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
   }));
   await assert.rejects(fetchJson("https://example.com", { timeoutMs: 10 }), { status: 504 });
 });
@@ -275,10 +309,12 @@ test("Codeforces submission dates use UTC at the start of the selected window", 
   const { getLastNDates } = require("../utils/dates");
   const [date] = getLastNDates(2);
   const creationTimeSeconds = Date.parse(`${date}T00:00:00Z`) / 1000;
-  t.mock.method(globalThis, "fetch", async () => Response.json({
-    status: "OK",
-    result: [{ verdict: "OK", creationTimeSeconds, problem: { contestId: 42, index: "A" } }],
-  }));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      status: "OK",
+      result: [{ verdict: "OK", creationTimeSeconds, problem: { contestId: 42, index: "A" } }],
+    }),
+  );
   const [submission] = await getCFAcceptedSubmissions("MockUTCUser", 2);
   assert.equal(submission.date, date);
   assert.equal(submission.time, `${date}T00:00:00.000Z`);
@@ -291,11 +327,13 @@ test("cfService.buildSolveActivity groups accepted solves by UTC date", async (t
     if (url.includes("/user.status")) {
       return Response.json({
         status: "OK",
-        result: [{
-          creationTimeSeconds: timestamp,
-          verdict: "OK",
-          problem: { contestId: 42, index: "A", name: "Problem A", tags: [] },
-        }],
+        result: [
+          {
+            creationTimeSeconds: timestamp,
+            verdict: "OK",
+            problem: { contestId: 42, index: "A", name: "Problem A", tags: [] },
+          },
+        ],
       });
     }
     return Response.json({ status: "OK", result: [{ handle: "MockSolveUser" }] });
@@ -359,10 +397,13 @@ test("Codeforces stats, activity and sync share submissions and preserve distinc
     getCodeforcesActivity("mockcfuser"),
   ]);
   assert.equal(stats.problemSolved, 2);
-  assert.deepEqual(stats.problems.map(({ id, tags }) => ({ id, tags })), [
-    { id: "42-A", tags: ["math"] },
-    { id: "42-B", tags: ["math"] },
-  ]);
+  assert.deepEqual(
+    stats.problems.map(({ id, tags }) => ({ id, tags })),
+    [
+      { id: "42-A", tags: ["math"] },
+      { id: "42-B", tags: ["math"] },
+    ],
+  );
   assert.equal(activity.totals.acceptedProblems, 2);
   assert.equal(submissionRequests, 1);
   const sync = await syncPlatform("MOCKCFUSER", "codeforces");
@@ -379,12 +420,17 @@ test("LeetCode calendar returns exactly the selected UTC days", async (t) => {
   const timestamp = Date.parse(`${dates[0]}T00:00:00Z`) / 1000;
   t.mock.method(LeetCode.prototype, "user", async () => ({
     matchedUser: { submissionCalendar: JSON.stringify({ [timestamp]: 5 }) },
-    recentSubmissionList: [{ titleSlug: "two-sum", title: "Two Sum", statusDisplay: "Accepted", timestamp }],
+    recentSubmissionList: [
+      { titleSlug: "two-sum", title: "Two Sum", statusDisplay: "Accepted", timestamp },
+    ],
   }));
   t.mock.method(LeetCode.prototype, "user_contest_info", async () => null);
   t.mock.method(LeetCode.prototype, "graphql", async () => ({}));
   const calendar = await getLeetcodeSubmissionCalendar("MockLCUser", 7);
-  assert.deepEqual(calendar.map(({ date }) => date), dates);
+  assert.deepEqual(
+    calendar.map(({ date }) => date),
+    dates,
+  );
   assert.equal(calendar[0].count, 5);
   assert.equal(calendar[1].count, 0);
   const { getLCAcceptedSubmissions } = require("../services/leetcode/lcTotalAccepted");

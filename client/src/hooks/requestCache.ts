@@ -16,7 +16,11 @@ type RequestOptions<T> = {
 
 const requestCache = new Map<string, CacheEntry>();
 
-export function getCachedRequest<T>(key: string, url: string, { fetchOptions, shouldCache, validate }: RequestOptions<T> = {}) {
+export function getCachedRequest<T>(
+  key: string,
+  url: string,
+  { fetchOptions, shouldCache, validate }: RequestOptions<T> = {},
+) {
   const now = Date.now();
   const cached = requestCache.get(key);
 
@@ -36,7 +40,6 @@ export function getCachedRequest<T>(key: string, url: string, { fetchOptions, sh
   };
 
   const promise = fetch(url, { ...fetchOptions, signal: controller.signal })
-
     .then(readJsonResponse<T>)
     .then((body) => {
       if (validate && !validate(body)) throw new Error("The API returned unexpected data");
@@ -47,15 +50,12 @@ export function getCachedRequest<T>(key: string, url: string, { fetchOptions, sh
     .then((body) => {
       entry.settled = true;
       return body;
-
     })
 
     .catch((error) => {
-
       entry.settled = true;
       if (requestCache.get(key) === entry) requestCache.delete(key);
       throw error;
-      
     });
 
   entry.promise = promise;

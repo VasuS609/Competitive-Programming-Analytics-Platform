@@ -23,6 +23,7 @@ export type Problem = {
   rating?: number | null;
   tags?: string[];
   stars?: number;
+  solvedAt?: string | null;
 };
 export type Milestone = { id: string; date: string; title: string; detail: string };
 export type ProfileStats = {
@@ -49,21 +50,49 @@ export type ProfileStats = {
   availability?: Record<string, boolean>;
 };
 
-export type SyncResult = { platform: PlatformId; handle: string; syncedCount: number; syncedAt: string };
-export type PlatformSyncEvent = CustomEvent<{ platform: PlatformId; handle: string; data: SyncResult }>;
+export type SyncResult = {
+  platform: PlatformId;
+  handle: string;
+  syncedCount: number;
+  syncedAt: string;
+};
+export type PlatformSyncEvent = CustomEvent<{
+  platform: PlatformId;
+  handle: string;
+  data: SyncResult;
+}>;
 declare global {
-  interface WindowEventMap { "platform-sync": PlatformSyncEvent }
+  interface WindowEventMap {
+    "platform-sync": PlatformSyncEvent;
+  }
 }
 export type RatingPoint = { date: string; rating: number };
 export type ActivityResponse = {
-  daily: { date: string; submissions: number; acceptedSubmissions: number | null; nonAcceptedSubmissions: number | null }[];
+  availableFrom?: string;
+  daily: {
+    date: string;
+    submissions: number;
+    acceptedSubmissions: number | null;
+    nonAcceptedSubmissions: number | null;
+  }[];
 };
 export type CombinedActivity = {
-  daily: { date: string; submissions: number; accepted: number | null; nonAccepted: number | null }[];
+  daily: {
+    date: string;
+    submissions: number;
+    accepted: number | null;
+    nonAccepted: number | null;
+  }[];
   platformStatus: PlatformStatuses;
 };
 export type DomainId = "dsa" | "cp" | "dev";
-export type Domain = { id: DomainId; name: string; platform: PlatformId; source: string; color: string };
+export type Domain = {
+  id: DomainId;
+  name: string;
+  platform: PlatformId;
+  source: string;
+  color: string;
+};
 export type Goals = Partial<Record<DomainId, number>>;
 export type ProgressDay = {
   date: string;
@@ -90,16 +119,33 @@ export type ProgressDomain = {
 };
 export type ProgressRules = {
   dsa: { easy: number; medium: number; hard: number; unknown: number };
-  cp: { near: number; stretch: number; belowPoints: number; nearPoints: number; stretchPoints: number; abovePoints: number; unratedPoints: number };
+  cp: {
+    near: number;
+    stretch: number;
+    belowPoints: number;
+    nearPoints: number;
+    stretchPoints: number;
+    abovePoints: number;
+    unratedPoints: number;
+  };
   dev: { commit: number; commitCap: number; openedPR: number; review: number; issue: number };
-  calendar: { baselineWeeks: number; minimumWeeks: number; nearFraction: number; ratingMonths: number };
+  calendar: {
+    baselineWeeks: number;
+    minimumWeeks: number;
+    nearFraction: number;
+    ratingMonths: number;
+  };
   range: { minWeeks: number; maxWeeks: number };
   goals: Record<DomainId, number>;
 };
 export type ProgressData = {
   range: { from: string; to: string; weeks: number };
   dsa: ProgressDomain & { unknownDifficulty: number | null };
-  cp: ProgressDomain & { upsolved: number | null; contests: { month: string; count: number }[] | null; ratingTrend: RatingPoint[] | null };
+  cp: ProgressDomain & {
+    upsolved: number | null;
+    contests: { month: string; count: number }[] | null;
+    ratingTrend: RatingPoint[] | null;
+  };
   dev: ProgressDomain;
   activeDays: ProgressDay[];
   platformStatus: PlatformStatuses;
