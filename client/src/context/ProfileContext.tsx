@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { ProfileContext } from "./profile-context";
-import { PLATFORM_IDS, type PlatformId } from "../config/platforms";
+import { PLATFORM_IDS } from "../config/platforms";
 import type { Profile } from "../contracts";
 
 const STORAGE_KEY = "dsa-tracker:profile:v1";
@@ -58,15 +58,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  function setHandle(platform: PlatformId, value: string) {
-    const handle = value.trim();
-    if (handle.length > 40) return;
-    updateProfile((previous) => ({
-      ...previous,
-      handles: { ...previous.handles, [platform]: handle },
-    }));
-  }
-
   return (
     <ProfileContext.Provider
       value={{
@@ -74,7 +65,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         ready,
         setActivePlatform: (activePlatform) =>
           updateProfile((previous) => ({ ...previous, activePlatform })),
-        setHandle,
+        setHandles: (handles) => updateProfile((previous) => ({ ...previous, handles })),
         setDays: (days) => updateProfile((previous) => ({ ...previous, days })),
       }}
     >

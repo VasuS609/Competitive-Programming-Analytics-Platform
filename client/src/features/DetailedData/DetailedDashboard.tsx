@@ -61,9 +61,11 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
         <h2>{displayName}</h2>
         <span className="platform-badge">{platform}</span>
 
-        <button type="button" onClick={sync} disabled={syncing} className="tab-button">
-          {syncing ? "Refreshing..." : "Refresh profile"}
-        </button>
+        {process.env.NODE_ENV === "development" && (
+          <button type="button" onClick={sync} disabled={syncing} className="tab-button">
+            {syncing ? "Refreshing…" : "Refresh profile"}
+          </button>
+        )}
       </div>
 
       {syncError && <p className="text-sm text-red-600">Sync failed: {syncError.message}</p>}
@@ -107,7 +109,7 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
         <div>
           <label>
             Activity range{" "}
-            <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            <select className="data-select" value={days} onChange={(event) => setDays(Number(event.target.value))}>
               {[
                 [7, "Past seven days"],
                 [30, "Past 30 days"],

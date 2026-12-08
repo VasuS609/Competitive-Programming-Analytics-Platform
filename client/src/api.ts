@@ -1,8 +1,6 @@
 import type { SyncResult } from "./contracts";
-export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === "development" ? "http://localhost:5000/api" : "/api")
-).replace(/\/$/, "");
+const directApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+export const API_URL = directApiUrl || "/api";
 
 export async function request<T = unknown>(path: string, options?: RequestInit): Promise<T> {
   return readJsonResponse<T>(await fetch(`${API_URL}${path}`, options));
@@ -22,6 +20,12 @@ export async function readJsonResponse<T = unknown>(response: Response): Promise
   return body as T;
 }
 
-export function syncPlatform(platform: string, handle: string) {
-  return request<SyncResult>(`/${platform}/sync/${encodeURIComponent(handle)}`, { method: "POST" });
+export async function syncPlatform(platform: string, handle: string) {
+  // The API permits unauthenticated refresh only over a direct loopback connection in development.
+  const origin = process.env.NODE_ENV === "development"
+    ? directApiUrl || "http://localhost:5000/api"
+    : API_URL;
+  return readJsonResponse<SyncResult>(await fetch(`${origin}/${platform}/sync/${encodeURIComponent(handle)}`, {
+    method: "POST",
+  }));
 }

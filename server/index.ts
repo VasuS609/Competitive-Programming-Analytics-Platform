@@ -12,6 +12,11 @@ const app = express();
 const PORT = Number(process.env.PORT || 5000);
 
 const IS_PROD = process.env.NODE_ENV === "production";
+const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 0) {
+  throw new Error("TRUST_PROXY_HOPS must be a nonnegative integer");
+}
+if (trustedProxyHops > 0) app.set("trust proxy", trustedProxyHops);
 
 const origins = (process.env.CLIENT_ORIGIN || "")
   .split(",")
@@ -41,13 +46,13 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.get("/api/health", (_req: Request, res: Response) => res.json({ status: "ok" }));
 
-app.use(rateLimit({ windowMs: 60 * 1000, limit: 60 }));
+app.use("/api", rateLimit({ windowMs: 60 * 1000, limit: 60 }));
+app.use("/api", express.json());
 
 // --- Routes ---
 
-app.get("/api/health", (_req: Request, res: Response) => res.json({ status: "ok" }));
 app.use("/api", require("./routes/platformRouter"));
 app.use("/api/graphs", require("./routes/graphs"));
 app.use("/api/heatmap", require("./routes/heatmap"));

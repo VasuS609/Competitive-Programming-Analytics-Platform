@@ -1,6 +1,13 @@
 # Competitive Programming Analytics Platform
 
-A Next.js App Router dashboard for Codeforces, LeetCode, and GitHub profiles. The dashboard and Express API are written in TypeScript. It shows solved problems, contest ratings, submission history, and an activity heatmap. The Express API fetches public platform data and caches it in memory. Saved profile handles and display preferences live in the browser.
+Practice Tracker is a Next.js dashboard with an Express API for public Codeforces, LeetCode, and GitHub profiles. Enter any supported username on the homepage. The app saves profile handles and preferences in the browser and fetches activity from the providers.
+
+| Page | What you can do |
+| --- | --- |
+| `/` | Add or update usernames, see profile totals, and review recent activity and submissions. |
+| `/progress` | Compare active days, streaks, and weekly practice across accounts. |
+| `/detailed` | Review ratings, solved problems, and public GitHub repositories. |
+| `/upsolving` | Browse attended Codeforces and LeetCode contests and pick problems to revisit. |
 
 ## Run locally
 
@@ -11,13 +18,24 @@ npm ci
 npm run dev
 ```
 
-Open [the dashboard](http://localhost:5173) and add your handles. The API runs on port 5000. Next.js runs on the same local URL the dashboard used before migration, so this browser can reuse its saved profiles and goals. No database, API keys, or environment files are required for local development.
+Open [Practice Tracker](http://localhost:5173) and add your handles. Express runs on port 5000. Local development requires only the installed packages.
 
 Copy `server/.env.example` to `server/.env` or `client/.env.example` to `client/.env.local` to override the defaults.
 
-`npm run build` builds the API and the Next.js app. `npm start` runs both production builds, with Next.js on port 3000 and the API on port 5000 by default. Set `NODE_ENV=production` on the API and set `CLIENT_ORIGIN` to the deployed dashboard origin.
+## Deploy
 
-Production client requests use same-origin `/api` through a Next.js rewrite by default. Set `API_ORIGIN` before building when the Express API is hosted at another origin. Set `NEXT_PUBLIC_API_URL` before building if the browser should connect directly to a different API URL.
+To run both services on one host, install and build from the repository root.
+
+```sh
+npm ci --include=dev
+npm run build
+```
+
+In `server/.env`, set `NODE_ENV=production`, `CLIENT_ORIGIN` to your public site URL, and `PORT=5000`. Run `npm start` with the shell's `PORT` unset so Next.js uses port 3000. Route public HTTPS traffic to Next.js and keep Express private. Next.js forwards browser requests for `/api/*` to Express. Use `/api/health` on the website to check the connection.
+
+For separate hosting, set each service's working directory to `client` or `server`, then run `npm ci --include=dev`, `npm run build`, and `npm start` for each. Before building the client, set `API_ORIGIN` to the Express origin reachable by Next.js, such as `https://api.example.com`. To use browser-to-Express requests, set `NEXT_PUBLIC_API_URL=https://api.example.com/api` before building and allow the website origin via `CLIENT_ORIGIN`. Each independently hosted process respects its own `PORT` environment variable.
+
+Express applies API rate limits per client address. If your deployment sends all traffic through a fixed chain of trusted proxies, set `TRUST_PROXY_HOPS` to the actual hop count. Restrict access to Express to those proxies and configure the public edge to overwrite untrusted forwarding headers before enabling it.
 
 ## Provider access
 

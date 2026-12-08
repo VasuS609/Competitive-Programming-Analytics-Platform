@@ -23,7 +23,7 @@ test("server module loads without MODULE_NOT_FOUND", () => {
   assert.ok(app, "app should be truthy");
 });
 
-test("development accepts the default Vite origin without an environment file", async (t) => {
+test("development accepts the default frontend origin without an environment file", async () => {
   const { execFile } = require("node:child_process");
   const { promisify } = require("node:util");
   const script = `

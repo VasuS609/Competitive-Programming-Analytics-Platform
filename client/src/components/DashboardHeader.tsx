@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/", label: "Home" },
   { href: "/progress", label: "Progress" },
-  { href: "/detailed", label: "Detailed data" },
+  { href: "/detailed", label: "Platform details" },
   { href: "/upsolving", label: "Upsolving" },
 ];
 
@@ -14,10 +14,10 @@ export default function DashboardHeader() {
   const pathname = usePathname();
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="brand-mark">DS</span>
-        <span>Competitive Programming and DSA Tracker</span>
-      </div>
+      <Link className="brand" href="/">
+        <span className="brand-mark" aria-hidden="true">&gt;_</span>
+        <span>Practice Tracker</span>
+      </Link>
       <nav className="app-navigation" aria-label="Primary navigation">
         {links.map(({ href, label }) => (
           <Link

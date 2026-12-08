@@ -4,7 +4,9 @@ const { classifyVerdict } = require("../../utils/helpers");
 import type { CodeforcesSubmission } from "../../types";
 
 function toSubmission(submission: CodeforcesSubmission) {
+
   const problem = submission.problem || {};
+
   return {
     id: submission.id,
 
@@ -22,6 +24,7 @@ function toSubmission(submission: CodeforcesSubmission) {
       ? `https://codeforces.com/${problem.contestId >= 100000 ? "gym" : "contest"}/${problem.contestId}/problem/${problem.index}`
       : null,
   };
+  
 }
 
 async function getCFNotAcceptedSubmissions(handle: string, days = 7) {

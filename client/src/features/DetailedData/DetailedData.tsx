@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import DashboardHeader from "../../components/DashboardHeader";
 import DetailedDashboard from "./DetailedDashboard";
 import { useProfile } from "../../context/useProfile";
 import { SUPPORTED_PLATFORMS } from "../../config/platforms";
@@ -14,18 +13,15 @@ function DetailedData() {
   const handle = handles[activePlatform];
 
   return (
-    <main className="app-shell text-black">
-      <DashboardHeader />
-
+    <>
       <section className="hero">
-        <p className="eyebrow">Detailed progress</p>
-        <h1>Your platform profiles</h1>
+        <h1>Platform details</h1>
         <p className="hero-copy">
           Review ratings, recent submissions, and solved problems for your selected profile.
         </p>
       </section>
 
-      <nav className="platform-tabs" aria-label="Platform details">
+      {connected.length > 0 && <nav className="platform-tabs" aria-label="Platform details">
         {connected.map(({ id, label }) => (
           <button
             key={id}
@@ -37,7 +33,7 @@ function DetailedData() {
             {label}
           </button>
         ))}
-      </nav>
+      </nav>}
 
       {!ready ? (
         <p className="status-panel" role="status">
@@ -52,11 +48,10 @@ function DetailedData() {
         />
       ) : (
         <div className="status-panel">
-          Add your username on <Link href="/progress">Progress</Link> to view{" "}
-          {platform?.label ?? activePlatform} details.
+          <Link className="text-link" href="/#profiles">Add a profile</Link> to view its stats and activity.
         </div>
       )}
-    </main>
+    </>
   );
 }
 

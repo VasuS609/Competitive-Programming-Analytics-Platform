@@ -5,7 +5,7 @@ export type Profile = { activePlatform: PlatformId; days: 7 | 30; handles: Handl
 export type ProfileContextValue = Profile & {
   ready: boolean;
   setActivePlatform: (platform: PlatformId) => void;
-  setHandle: (platform: PlatformId, handle: string) => void;
+  setHandles: (handles: Handles) => void;
   setDays: (days: 7 | 30) => void;
 };
 
@@ -93,7 +93,6 @@ export type Domain = {
   source: string;
   color: string;
 };
-export type Goals = Partial<Record<DomainId, number>>;
 export type ProgressDay = {
   date: string;
   activeDay: boolean | null;

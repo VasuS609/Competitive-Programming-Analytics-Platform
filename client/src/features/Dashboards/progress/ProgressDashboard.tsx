@@ -2,15 +2,12 @@ import type { Handles } from "../../../contracts";
 import {
   Bar,
   BarChart,
-  PolarAngleAxis,
-  PolarGrid,
-  Radar,
-  RadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+
 import useProgress from "../../../hooks/useProgress";
 import useHeatmap from "../../../hooks/useHeatmap";
 import ActivityHeatmap from "../../../components/ActivityHeatmap";
@@ -33,28 +30,14 @@ export default function ProgressDashboard({ handles }: { handles: Handles }) {
   ].filter((row) => handles[row.id]);
   const connected = domains.filter((domain) => handles[domain.platform]);
 
-  const radar = domains.map(({ name, id, platform }) => ({
-    subject: name,
-    value:
-      handles[platform] && data?.[id].daily.some((day) => day.activeDay !== null)
-        ? data[id].daily.filter((day) => day.activeDay).length
-        : null,
-  }));
-
-  const axes = [
-    ...radar,
-    ...["System design", "LLD", "HLD"].map((subject) => ({ subject, value: null })),
-  ];
-
   return (
-    <section className="dashboard-stack">
-      <h1>Progress dashboard</h1>
+    <section className="dashboard-stack pg-dashboard">
       <details className="content-panel">
         <summary>How to read your progress</summary>
 
         <p>
-          The web chart shows how many days you practiced in each area. The bars show active days
-          each week.  Unknown means the platform did not provide enough history.
+          The weekly charts count days with observed activity. A day is unknown when the platform
+          has not provided enough history.
         </p>
 
         {data && (
@@ -102,43 +85,6 @@ export default function ProgressDashboard({ handles }: { handles: Handles }) {
               )}
             </div>
           ))}
-
-          <section className="content-panel">
-            <h2>Practice by area</h2>
-
-            <ResponsiveContainer width="100%" height={280}>
-              <RadarChart data={axes}>
-                <PolarGrid />
-                <PolarAngleAxis dataKey="subject" />
-                <Radar
-                  dataKey="value"
-                  name="Observed active days"
-                  stroke="#1b665a"
-                  fill="#1b665a"
-                  fillOpacity={0.25}
-                  dot
-                />
-                <Tooltip />
-              </RadarChart>
-            </ResponsiveContainer>
-
-            <p>
-              {connected
-                .map(
-                  ({ name }) =>
-                    name +
-                    ": " +
-                    (radar.find((row) => row.subject === name)?.value ?? "unknown") +
-                    " active days",
-                )
-                .join(" · ")}
-            </p>
-
-            <p>
-              Your connected accounts do not track system design, low-level design (LLD), or
-              high-level design (HLD).
-            </p>
-          </section>
 
           <section className="content-panel">
             <h2>Active days each week</h2>

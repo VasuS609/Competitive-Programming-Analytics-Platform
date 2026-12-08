@@ -6,13 +6,12 @@
   "scripts": {
     "dev": "next dev --port 5173 --hostname localhost",
     "build": "next build",
-    "start": "next start --port 3000",
+    "start": "next start",
     "lint": "eslint .",
     "test": "tsc -p tsconfig.test.json && node --test dist/test/*.test.js",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "competitive-programming-dashboard": "file:..",
     "next": "^16.2.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ProfileProvider } from "../context/ProfileContext";
+import DashboardHeader from "../components/DashboardHeader";
 import "../index.css";
 
 export const metadata: Metadata = {
-  title: "Competitive Programming Analytics Platform",
-  description: "Track competitive programming, problem solving, and development activity.",
+  title: { default: "Practice Tracker · Competitive programming analytics", template: "%s · Practice Tracker" },
+  description: "Track public Codeforces, LeetCode, and GitHub activity in one dashboard.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ProfileProvider>{children}</ProfileProvider>
+        <ProfileProvider>
+          <div className="app-shell">
+            <a className="skip-link" href="#main-content">Skip to content</a>
+            <DashboardHeader />
+            <main id="main-content">{children}</main>
+          </div>
+        </ProfileProvider>
       </body>
     </html>
   );
