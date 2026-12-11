@@ -2,12 +2,12 @@ import { timingSafeEqual, createHash} from "crypto";
 
 import type { Request } from "express";
 
-function digest(value : string) : Buffer{
+export function digest(value : string) : Buffer{
   return createHash("sha256").update(value).digest();
 }
 
 
-function canRefreshProvider(req : Request){
+export function canRefreshProvider(req : Request){
 
   const expected = process.env.PROVIDER_ACCESS_TOKEN?.trim();
 
