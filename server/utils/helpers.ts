@@ -31,23 +31,26 @@ function normalizeProblem(problem : unknown) {
   const source = isRecord(problem) ? problem : {};
   const tags = source.tags ?? source.topicTags ?? source.topics ?? [];
 
-  const normalizedTags = Array.isArray(tags.map((tag) =>{
+  let normalizedTags = [];
 
-    if(typeof tag === "string") return tag;
+  if(Array.isArray(tags)){
+    
+    normalizedTags = tags.map((tag) =>{
+      if(typeof tag === "string") return tag;
 
-    if(isRecord(tag) && typeof tag.name === "string") return tag.name;
+      if(isRecord(tag) && typeof tag.name === "string") return tag.name;
 
-    return "";
-  })
-    .filter(Boolean)
-)
+      return "";
+    })
+      .filter(Boolean)
 
-const 
-
-
-}
-
-
-function normalizedStats(platform : string,  data : unknown, handle : string){
-
+  }
+  else{
+  
+    normalizedTags = String(tags)
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    }
+  
 }
