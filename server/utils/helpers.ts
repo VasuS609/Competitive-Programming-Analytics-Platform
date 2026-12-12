@@ -52,5 +52,81 @@ function normalizeProblem(problem : unknown) {
       .map((tag) => tag.trim())
       .filter(Boolean);
     }
+
+  const difficulty =
+    typeof source.difficulty === "string" && source.difficulty.trim()
+      ? source.difficulty.trim()
+      : null;
+
+  const rawRating = source.rating === null || source.rating === "" ? null : Number(source.rating);
+  const rating = Number.isFinite(rawRating) ? rawRating : null;
+
+  return {
+    difficulty,
+    rating,
+    tags: normalizedTags,
+  };
   
+}
+
+function buildProblemByBreakdown(
+  problems : Array<{difficulty: string | null; rating : number | null; tags : string[]}>
+){
+  const breakdown: {
+    byDifficulty : Record<string, number>;
+    byRating :Record<string, number>,
+    byTags : Record<string, number>
+  } = {byDifficulty : {}, byRating: {}, byTags: {}}
+
+  for(const problem of problems){
+    
+    if(problem.difficulty){
+      breakdown.byDifficulty[problem.difficulty] = 
+        (breakdown.byDifficulty[problem.difficulty] || 0 )+ 1;
+    }
+
+    if(problem.rating){
+      breakdown.byRating[problem.rating] = 
+        (breakdown.byRating[problem.rating] || 0) + 1;
+    }
+
+    for(const tag of problem.tags){
+      breakdown.byTags[tag] = (breakdown.byTags[tag] || 0 + 1); 
+    }
+  }
+
+  return breakdown;
+}
+
+
+function normailzeStats(platform : string, data : unknown, handle : string){
+  
+  const source = isRecord(data) ? data : {};
+
+  const solved = parseCounts(source.problemSolved ?? source.totalSolved);
+  const ratingValue = source.rating ?? source.currentRating;
+  const ratingNumber= ratingValue === null || ratingValue === "" ? null : Number(ratingValue);
+  const rating = Number.isFinite(ratingNumber) ? ratingNumber : null;
+  const currentRatingValue = source.currentRating ?? rating;
+  const currentRatingNumber = (currentRatingValue == null || currentRatingValue == "" ? null : Number(currentRatingValue));
+
+  const problems = Array.isArray(source.problem) ? source.problem.map(normalizeProblem) : [];
+  const breakdown = buildProblemByBreakdown(problems);
+
+  return{
+    ...source,
+
+    platform,
+    username : source.name || source.username || source.handle || handle,
+    handle : source.handle || source.username || source.name || handle,
+    rank : source.rank || source.globleRank || null,
+    solved,
+    ratingValue,
+    ratingNumber,
+    rating,
+    currentRatingNumber : Number.isFinite(currentRatingNumber) ? currentRatingNumber : null,
+    currentRatingValue,
+    problems,
+    breakdown
+  }
 }
