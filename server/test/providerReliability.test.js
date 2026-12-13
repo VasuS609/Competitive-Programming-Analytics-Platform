@@ -58,7 +58,7 @@ test("production provider access requires the configured operator credential", (
   assert.equal(canRefreshProvider(request("Bearer fixture-only")), true);
 });
 
-test("Codeforces refresh merges overlap and keeps one submission per ID", async (t) => {
+test("Codeforces refresh replaces stale history and keeps one submission per ID", async (t) => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({
@@ -73,7 +73,7 @@ test("Codeforces refresh merges overlap and keeps one submission per ID", async 
   const rows = await fetchSubmissions("merge-fixture", { forceRefresh: true });
   assert.deepEqual(
     rows.map(({ id }) => id),
-    [3, 2, 1],
+    [3, 2],
   );
   assert.equal(rows[1].verdict, "OK");
 });

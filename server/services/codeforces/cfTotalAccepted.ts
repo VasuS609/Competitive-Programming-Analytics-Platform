@@ -1,9 +1,10 @@
+import { toSubmission } from "./cfProblem";
 import type { RefreshOptions } from "../../utils/ttlCache";
 import { createTtlCache } from "../../utils/ttlCache";
 import { fetchJson } from "../../utils/httpClient";
 import type { CodeforcesSubmission } from "../../types";
 import { isCodeforcesSubmission, isRecord } from "../../types";
-const { getLastNDates, safeDay, safeDate } = require("../../utils/dates");
+const { getLastNDates, safeDay } = require("../../utils/dates");
 
 const { handleKey } = require("../../utils/helpers");
 const cache = createTtlCache<CodeforcesSubmission[]>();
@@ -15,9 +16,8 @@ function fetchSubmissions(
 ): Promise<CodeforcesSubmission[]> {
   return cache.get(
     handleKey(handle),
-    async (previous: CodeforcesSubmission[] = []) => {
-      const previousIds = new Set(previous.map(({ id }) => id).filter((id) => id != null));
-      const seen = new Set();
+    async () => {
+      const seen = new Set<number>();
       const submissions: CodeforcesSubmission[] = [];
       for (let from = 1; ; from += PAGE_SIZE) {
         const body = await fetchJson<{ status: string; result: CodeforcesSubmission[] }>(
@@ -41,27 +41,19 @@ function fetchSubmissions(
           },
         );
         const start = submissions.length;
-        let overlaps = false;
         for (const row of body.result) {
           if (row.id != null) {
             if (seen.has(row.id)) continue;
             seen.add(row.id);
-            overlaps ||= previousIds.has(row.id);
           }
           submissions.push(row);
         }
-        if (body.result.length < PAGE_SIZE || overlaps) break;
+        if (body.result.length < PAGE_SIZE) break;
         if (submissions.length === start) {
           throw Object.assign(new Error("Codeforces did not advance submission pagination"), {
             status: 502,
           });
         }
-      }
-      if (
-        previousIds.size &&
-        submissions.some(({ id }) => id !== undefined && previousIds.has(id))
-      ) {
-        submissions.push(...previous.filter(({ id }) => id != null && !seen.has(id)));
       }
       return submissions;
     },
@@ -69,39 +61,13 @@ function fetchSubmissions(
   );
 }
 
-function toSubmission(submission: CodeforcesSubmission) {
-  const problem = submission.problem || {};
-  return {
-    id: submission.id,
-
-    date: safeDay(submission.creationTimeSeconds ?? Number.NaN),
-    time: safeDate(submission.creationTimeSeconds ?? Number.NaN),
-
-    contestId: problem.contestId ?? null,
-    index: problem.index ?? null,
-    questionName: problem.name || "Unknown problem",
-    rating: problem.rating ?? null,
-    tags: problem.tags || [],
-    verdict: submission.verdict,
-    programmingLanguage: submission.programmingLanguage || null,
-    problemUrl: problem.contestId
-      ? `https://codeforces.com/${problem.contestId >= 100000 ? "gym" : "contest"}/${problem.contestId}/problem/${problem.index}`
-      : null,
-  };
-}
-
 async function getCFAcceptedSubmissions(handle: string, days = 7, opts: RefreshOptions = {}) {
   const dates = new Set(getLastNDates(days));
   return (await fetchSubmissions(handle, opts))
-    .filter(
-      (submission) =>
-        submission.verdict === "OK" &&
-        submission.problem &&
-        Boolean(
-          safeDay(submission.creationTimeSeconds ?? Number.NaN) &&
-            dates.has(safeDay(submission.creationTimeSeconds ?? Number.NaN)!),
-        ),
-    )
+    .filter((submission) => {
+      const date = safeDay(submission.creationTimeSeconds);
+      return submission.verdict === "OK" && submission.problem && date && dates.has(date);
+    })
     .map(toSubmission);
 }
 
@@ -109,6 +75,7 @@ async function getCFAcceptedActivity(handle: string, days = 7, opts: RefreshOpti
   const rows = await getCFAcceptedSubmissions(handle, days, opts);
   const byDate: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
   for (const row of rows) {
+    if (!row.date) continue;
     const entry = byDate[row.date] || { submissions: 0, accepted: 0, nonAccepted: 0 };
     entry.submissions += 1;
     entry.accepted += 1;

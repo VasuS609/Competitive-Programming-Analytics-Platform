@@ -1,3 +1,4 @@
+import { problemKey } from "./codeforces/cfProblem";
 const { getLastNDates, safeDay } = require("../utils/dates");
 const { getLeetcodeSubmissionCalendar } = require("./leetcode/lcSubmissionsCalendar");
 const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
@@ -71,7 +72,8 @@ async function getCodeforcesActivity(handle: string, days = 7) {
     if (verdict === "accepted") {
       const row = daily[date];
       row.acceptedSubmissions = (row.acceptedSubmissions ?? 0) + 1;
-      (row.acceptedProblemIds ??= []).push(`${problem.contestId}:${problem.index}`);
+      const key = problemKey(submission);
+      if (key) (row.acceptedProblemIds ??= []).push(key);
     } else {
       const row = daily[date];
       row.nonAcceptedSubmissions = (row.nonAcceptedSubmissions ?? 0) + 1;

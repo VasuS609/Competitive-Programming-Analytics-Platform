@@ -1,3 +1,4 @@
+import { problemKey } from "../codeforces/cfProblem";
 const { safeDay, toUTCDateString } = require("../../utils/dates");
 const { classifyVerdict } = require("../../utils/helpers");
 
@@ -102,10 +103,8 @@ function cpScore(
       day.points ??= 0;
     }
     const problem = submission.problem;
-    const contest = problem?.contestId ?? submission.contestId ?? problem?.problemsetName;
-    if (contest == null || !problem?.index) continue;
-    const key = JSON.stringify([contest, problem.index]);
-    if (solved.has(key)) continue;
+    const key = problemKey(submission);
+    if (!problem || !key || solved.has(key)) continue;
     const type = submission.author?.participantType;
     if (classifyVerdict(submission.verdict) !== "accepted") {
       if (type === "CONTESTANT") attemptedInContest.add(key);

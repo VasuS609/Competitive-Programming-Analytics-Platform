@@ -36,12 +36,12 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
         ]
       : platform === "codeforces"
         ? [
-            ["Solved", data.problemSolved ?? data.totalSolved ?? 0],
+            ["Solved", data.problemSolved ?? data.totalSolved ?? "Unavailable"],
             ["Rating", data.rating ?? data.currentRating ?? "Unavailable"],
             ["Rank", data.rank ?? data.globalRank ?? "Unavailable"],
           ]
         : [
-            ["Solved", data.problemSolved ?? data.totalSolved ?? 0],
+            ["Solved", data.problemSolved ?? data.totalSolved ?? "Unavailable"],
             [
               "Rating",
               (data.rating ?? data.currentRating) == null
@@ -71,8 +71,11 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
       {syncError && <p className="text-sm text-red-600">Sync failed: {syncError.message}</p>}
       {syncData && (
         <p className="text-sm text-ink/60">
-          Updated {syncData.syncedCount}{" "}
-          {platform === "github" ? "repositories" : "solved problems"}.
+          {platform === "github"
+            ? `Updated ${syncData.syncedCount} repositories.`
+            : syncData.totalSolved == null
+              ? "Profile refreshed. Solved total unavailable."
+              : `Profile refreshed. ${syncData.totalSolved} problems solved.`}
         </p>
       )}
 

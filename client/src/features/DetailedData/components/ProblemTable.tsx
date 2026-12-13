@@ -15,7 +15,7 @@ function ProblemTable({
   handle: string;
   refreshedAt?: string;
   problems: Problem[];
-  totalSolved?: number;
+  totalSolved?: number | null;
   heading?: string;
 }) {
   const [page, setPage] = useState(1);
@@ -72,7 +72,8 @@ function ProblemTable({
 
       {platform === "leetcode" && (
         <p className="muted coverage-note">
-          Showing {problems.length} of {totalSolved ?? problems.length} solved.
+          {problems.length} recent problems available.
+          {totalSolved != null && ` ${totalSolved} solved overall.`}
         </p>
       )}
       {!totalRows ? (

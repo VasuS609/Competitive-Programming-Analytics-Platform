@@ -35,11 +35,11 @@ export type ProfileStats = {
   currentRating?: number | null;
   rank?: string | number | null;
   globalRank?: number | null;
-  problemSolved?: number;
-  totalSolved?: number;
-  easySolved?: number;
-  mediumSolved?: number;
-  hardSolved?: number;
+  problemSolved?: number | null;
+  totalSolved?: number | null;
+  easySolved?: number | null;
+  mediumSolved?: number | null;
+  hardSolved?: number | null;
   totalPushes?: number;
   publicRepos?: number;
   followers?: number;
@@ -54,6 +54,7 @@ export type SyncResult = {
   platform: PlatformId;
   handle: string;
   syncedCount: number;
+  totalSolved: number | null;
   syncedAt: string;
 };
 export type PlatformSyncEvent = CustomEvent<{

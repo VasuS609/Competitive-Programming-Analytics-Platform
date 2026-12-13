@@ -1,10 +1,9 @@
-import { problemUrl, type CodeforcesProblem as RequiredCFProblem } from "./cfProblem";
+import { getFirstSolves, solvedProblem } from "./cfProblem";
 import type { RefreshOptions } from "../../utils/ttlCache";
 import { createTtlCache } from "../../utils/ttlCache";
 import { fetchJson } from "../../utils/httpClient";
 import type { CodeforcesSubmission } from "../../types";
 import { isRecord } from "../../types";
-const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
 const { safeDay } = require("../../utils/dates");
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
@@ -25,33 +24,6 @@ function validateCFResponse(body: unknown): void {
 
 async function fetchCFJson<T>(url: string): Promise<CFResponse<T>> {
   return fetchJson<CFResponse<T>>(url, { validate: validateCFResponse });
-}
-
-function getFirstSolves(submissions: CodeforcesSubmission[]): Map<string, CodeforcesSubmission> {
-  const first = new Map<string, CodeforcesSubmission>();
-
-  for (const submission of submissions) {
-    if (submission.verdict !== "OK" || !submission.problem) continue;
-
-    const problem = submission.problem;
-
-    if (
-      typeof problem.contestId !== "number" ||
-      typeof problem.index !== "string" ||
-      typeof problem.name !== "string"
-    )
-      continue;
-    const key = `${problem.contestId}-${problem.index}`;
-    const previous = first.get(key);
-
-    if (
-      !previous ||
-      Number(submission.creationTimeSeconds) < Number(previous.creationTimeSeconds)
-    ) {
-      first.set(key, submission);
-    }
-  }
-  return first;
 }
 
 // All dates are stored and returned as UTC (YYYY-MM-DD).
@@ -98,45 +70,16 @@ async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
   const { submissions, profile } = await getRawData(handle, opts);
   const firstSolves = getFirstSolves(submissions);
 
-  const fetchedProblems = [...firstSolves.values()].flatMap((submission) => {
-    const problem = submission.problem;
-    if (
-      !problem ||
-      typeof problem.contestId !== "number" ||
-      typeof problem.index !== "string" ||
-      typeof problem.name !== "string"
-    )
-      return [];
-    const completeProblem: RequiredCFProblem = {
-      contestId: problem.contestId,
-      index: problem.index,
-      name: problem.name,
-      rating: problem.rating,
-      tags: problem.tags,
-    };
-    return [
-      {
-        name: completeProblem.name,
-        solvedAt: submission.creationTimeSeconds
-          ? new Date(submission.creationTimeSeconds * 1000).toISOString()
-          : null,
-        rating: completeProblem.rating,
-        id: `${completeProblem.contestId}-${completeProblem.index}`,
-        index: completeProblem.index,
-        tags: completeProblem.tags,
-        url: problemUrl(completeProblem),
-      },
-    ];
-  });
-
-  await syncSolvedProblems("codeforces", handle, fetchedProblems);
+  const problems = Array.from(firstSolves, solvedProblem).sort(
+    (a, b) => (b.solvedAt ?? "").localeCompare(a.solvedAt ?? "") || a.name.localeCompare(b.name),
+  );
 
   return {
     username: profile.handle,
     rank: profile.rank || "Unrated",
     rating: profile.rating || 0,
     problemSolved: firstSolves.size,
-    problems: await getSolvedProblems("codeforces", handle),
+    problems,
     solveActivity: buildSolveActivity(firstSolves),
     weakTopics: analyzeWeakTopics(submissions),
     journey: codeforcesJourney(submissions, firstSolves),
@@ -144,13 +87,9 @@ async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
 }
 
 function getCFStats(handle: string, options?: RefreshOptions) {
-  return statsCache.get(handleKey(handle), () => fetchFromCF(handle, options), options);
+  return statsCache.get(handleKey(handle), () => fetchFromCF(handle.trim(), options), options);
 }
 
-async function run(handle: string) {
-  return getCFStats(handle);
-}
-
-module.exports = run;
+module.exports = getCFStats;
 module.exports.getCFStats = getCFStats;
 module.exports.getCFAcceptedActivity = getCFAcceptedActivity;

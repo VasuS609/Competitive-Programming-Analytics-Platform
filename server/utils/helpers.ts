@@ -12,7 +12,8 @@ function parseSubmissionDays(value: unknown): number {
 
 function normalizeStats(platform: string, data: unknown, handle: string) {
   const source = isRecord(data) ? data : {};
-  const solved = parseCount(source.problemSolved ?? source.totalSolved);
+  const total = source.problemSolved ?? source.totalSolved;
+  const solved = total == null ? null : parseCount(total);
   const ratingValue = source.rating ?? source.currentRating;
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
   const rating = Number.isFinite(ratingNumber) ? ratingNumber : null;

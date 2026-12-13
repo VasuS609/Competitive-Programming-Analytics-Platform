@@ -54,7 +54,7 @@ npm run build
 
 ## Activity coverage
 
-- Codeforces uses public submission history and counts distinct problems separately from accepted submissions.
-- LeetCode supplies daily submission totals and profile-level solved totals. The problem table accumulates publicly available recent solves while the server is running.
+- Codeforces refreshes all pages of public submission history. Each contest or problem set and problem index counts once, even with multiple accepted submissions.
+- LeetCode lifetime totals come from profile counts. Missing totals appear as unavailable. Progress uses recent public submissions and can miss older solves. The problem table accumulates publicly available recent solves while the server is running.
 - GitHub uses public push events from its API. Coverage depends on the events GitHub returns.
 - Charts use UTC dates. Restarting the API clears its in-memory data.
