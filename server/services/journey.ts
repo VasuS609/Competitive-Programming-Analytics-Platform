@@ -80,6 +80,7 @@ function leetcodeJourney(
   recent: LeetCodeSubmission[] | null | undefined,
   calendar: unknown,
   contests: Contest[],
+  historicalDates: string[] = [],
 ): JourneyEvent[] {
   // lcSubmissionsCalendar also uses the stats service. Load its parser after initialization.
   const { countLeetcodeSubmissions } = require("./leetcode/lcSubmissionsCalendar");
@@ -89,7 +90,7 @@ function leetcodeJourney(
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
   }
-  const dates = new Set(Object.keys(counts));
+  const dates = new Set([...Object.keys(counts), ...historicalDates]);
   for (const submission of recent || []) {
     const date = safeDay(submission.timestamp);
     if (date) dates.add(date);

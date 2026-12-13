@@ -21,11 +21,14 @@ function devScore(
   const days = calendarDays(pointsCoverage);
   const repositories = new Map<string, Set<string>>();
   const unknownRepositories = new Set<string>();
+
   for (const day of days.values()) {
     if (pointsCoverage.complete)
       Object.assign(day, { commit: 0, openedPR: 0, review: 0, issue: 0 });
   }
+
   if (available) {
+    
     for (const { date, type, count = 1, repository } of contributions) {
       const validDate = toUTCDateString(date);
       if (!validDate) continue;

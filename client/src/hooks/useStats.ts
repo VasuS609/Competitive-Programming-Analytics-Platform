@@ -5,7 +5,7 @@ import { API_URL } from "../api";
 import { getCachedRequest, invalidateCachedRequest } from "./requestCache";
 import { PLATFORM_IDS } from "../config/platforms";
 
-export function useStats(handle: string, platform: PlatformId) {
+export function useStats(handle: string, platform: PlatformId, journey = false) {
   const [state, setState] = useState<RequestState<ProfileStats>>({
     data: null,
     error: null,
@@ -17,8 +17,8 @@ export function useStats(handle: string, platform: PlatformId) {
   const normalizedHandle = handle?.trim() || "";
   const requestKey = `${platform}:${normalizedHandle}`;
   const validRequest = Boolean(normalizedHandle && PLATFORM_IDS.includes(platform));
-  const cacheKey = `${platform}:${normalizedHandle}:stats`;
-  const query = platform === "codeforces" ? "?view=summary" : "";
+  const query = journey ? "?view=journey" : platform === "codeforces" ? "?view=summary" : "";
+  const cacheKey = `${platform}:${normalizedHandle}:${journey ? "journey" : "stats"}`;
 
   useEffect(() => {
     if (!validRequest) return undefined;

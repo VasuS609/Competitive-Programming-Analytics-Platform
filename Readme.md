@@ -5,7 +5,8 @@ Practice Tracker is a Next.js dashboard with an Express API for public Codeforce
 | Page | What you can do |
 | --- | --- |
 | `/` | Add or update usernames, see profile totals, and review recent activity and submissions. |
-| `/progress` | Compare active days, streaks, and weekly practice across accounts. |
+| `/progress` | Set daily targets, check today’s activity and zoom into your submission and rating history. |
+| `/journey` | Explore milestones across your connected profiles. |
 | `/detailed` | Review ratings, solved problems, and public GitHub repositories. |
 | `/upsolving` | Browse attended Codeforces and LeetCode contests and pick problems to revisit. |
 

@@ -65,6 +65,16 @@ router.get(
 
     try {
       const data = await service(req.params.handle);
+      if (platform === "leetcode" && req.query.view === "journey") {
+        const { getHistory } = require("../services/metrics/history");
+        const { leetcodeJourney } = require("../services/journey");
+        const history = await getHistory(platform, req.params.handle, false).catch(() => null);
+        const journey = leetcodeJourney(
+          data.recentSubmissions, data.submissionCalendar, data.ratingHistory,
+          Object.keys(history?.counts ?? {}),
+        );
+        return res.json({ platform, handle: req.params.handle, journey });
+      }
       if (platform === "codeforces" && req.query.view === "summary") {
         const { username, rank, rating, problemSolved, journey } = isRecord(data) ? data : {};
         return res.json({

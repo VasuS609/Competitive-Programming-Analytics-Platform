@@ -1,145 +1,80 @@
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { Handles } from "../../../contracts";
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
-import useProgress from "../../../hooks/useProgress";
-import useHeatmap from "../../../hooks/useHeatmap";
-import ActivityHeatmap from "../../../components/ActivityHeatmap";
-import JourneyTimeline from "../../../components/JourneyTimeline";
-import useStats from "../../../hooks/useStats";
-import DayGrid from "./DayGrid";
-import { domains, shortDate } from "./format";
-import RatingChart from "../../DetailedData/components/RatingChart";
-import SubmissionCalendar from "../../DetailedData/components/SubmissionCalendar";
+import { SUPPORTED_PLATFORMS } from "../../../config/platforms";
+import DailyPlan from "./DailyPlan";
+import HistoryChart from "./HistoryChart";
+import { activityPoints, ratingPoints } from "./history";
+import useHistory from "./useHistory";
 import "./progress.css";
 
-export default function ProgressDashboard({ handles }: { handles: Handles }) {
-  const { data, loading, error, retry } = useProgress(handles);
+const utcToday = () => new Date().toISOString().slice(0, 10);
 
-  const heatmap = useHeatmap(handles, 3);
-  const profiles = [
-    { id: "codeforces" as const, ...useStats(handles.codeforces, "codeforces") },
-    { id: "leetcode" as const, ...useStats(handles.leetcode, "leetcode") },
-    { id: "github" as const, ...useStats(handles.github, "github") },
-  ].filter((row) => handles[row.id]);
-  const connected = domains.filter((domain) => handles[domain.platform]);
+export default function ProgressDashboard({ handles }: { handles: Handles }) {
+  const [day, setDay] = useState(utcToday);
+  useEffect(() => {
+    const timer = window.setInterval(() => setDay(utcToday()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const { activity, ratings, errors, retry } = useHistory(handles, day);
+  const connected = SUPPORTED_PLATFORMS.filter(p => handles[p.id]);
+  const contests = connected.filter(p => p.id !== "github");
+  const points = activityPoints(activity, day);
+  const ratingRows = ratingPoints(ratings);
+  const activityNotes = connected.map(({ id, label }) => {
+    const source = activity[id];
+    if (errors.includes("activity" + id)) return label + " activity unavailable.";
+    if (!source) return "Loading " + label + "…";
+    if (source.unit === "pushes") return "GitHub shows public pushes since " + source.from + ".";
+    return source.note;
+  });
+  const ratingNotes = contests.map(({ id, label }) => {
+    if (errors.includes("ratings" + id)) return label + " ratings unavailable.";
+    if (!ratings[id]) return "Loading " + label + "…";
+    if (!ratings[id].length) return "No rated contests on " + label + ".";
+  });
 
   return (
-    <section className="dashboard-stack pg-dashboard">
-      <details className="content-panel">
-        <summary>How to read your progress</summary>
-
-        <p>
-          The weekly charts count days with observed activity. A day is unknown when the platform
-          has not provided enough history.
-        </p>
-
-        {data && (
-          <p>
-            LeetCode earns {data.rules.dsa.easy}, {data.rules.dsa.medium} or {data.rules.dsa.hard}{" "}
-            points per observed easy, medium or hard solve. Codeforces gives points the first time
-            you solve a problem. The points depend on its rating. GitHub awards points for commits,
-            pull requests, reviews and issues when contribution details are available.
-          </p>
-        )}
-      </details>
-
-      <section className="content-panel">
-        <h2>Submission and push calendar</h2>
-        {heatmap.loading ? (
-          <p role="status">Loading calendar…</p>
-        ) : heatmap.error ? (
-          <p role="alert">{heatmap.error.message}</p>
-        ) : (
-          heatmap.data && <ActivityHeatmap data={heatmap.data} />
-        )}
-      </section>
-      {loading && <p role="status">Loading activity…</p>}
-
-      {error && (
-        <p role="alert">
-          {error.message} <button onClick={retry}>Retry</button>
-        </p>
-      )}
-
-      {data && (
-        <>
-          {connected.map(({ id, source, platform }) => (
-            <div key={id}>
-              {data.platformStatus[platform]?.error && (
-                <p role="alert">
-                  {source} · {data.platformStatus[platform]?.error}
-                </p>
-              )}
-
-              {!data[id].coverage.complete && (
-                <p>
-                  {source} · {data[id].coverage.reason || "Partial activity history"}
-                </p>
-              )}
-            </div>
-          ))}
-
-          <section className="content-panel">
-            <h2>Active days each week</h2>
-
-            {connected.map(({ id, source, color }) => (
-              <div key={id}>
-                <h3>{source}</h3>
-
-                {data[id].weekly.some((week) => week.activeDays != null) ? (
-                  <ResponsiveContainer width="100%" height={150}>
-                    <BarChart data={data[id].weekly}>
-                      <XAxis dataKey="week" tickFormatter={shortDate} />
-                      <YAxis domain={[0, 7]} allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="activeDays" name="Active days" fill={color} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <p>Weekly activity unavailable.</p>
+    <div className="pg-dashboard">
+      <header className="pg-row pg-head">
+        <h1>Progress</h1>
+        <time dateTime={day}>{new Date(day).toLocaleDateString("en-GB", {
+          weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+        })} · UTC</time>
+      </header>
+      <div className="pg-top">
+        <DailyPlan key={day} day={day} activity={activity} />
+        <section className="pg-card pg-today">
+          <h2>Today’s activity</h2>
+          {!connected.length && <p>Connect a profile to see today’s work, activity history and ratings.</p>}
+          {connected.map(({ id, label }) => {
+            const data = activity[id];
+            return (
+              <div className="pg-record" key={id}>
+                <div className="pg-row">
+                  <strong>{label}</strong>
+                  <span>{data ? (data.counts[day] ?? 0) + " " + data.unit :
+                    errors.includes("activity" + id) ? "Unavailable" : "Loading…"}</span>
+                </div>
+                {!!data?.solves?.length && (
+                  <details>
+                    <summary>{data.solves.length} {id === "leetcode" ? "recent accepts" : "new solves"}</summary>
+                    {data.solves.map((s, i) => <p key={i}>{s.name} · {s.rating ?? s.difficulty ?? "Unrated"}</p>)}
+                  </details>
                 )}
               </div>
-            ))}
-          </section>
-
-          <DayGrid
-            data={data}
-            loading={false}
-            platforms={connected.map((domain) => domain.platform)}
-          />
-        </>
-      )}
-
-      {connected.map(({ platform, source }) => (
-        <SubmissionCalendar
-          overview
-          key={platform}
-          platform={platform}
-          title={source}
-          handle={handles[platform]}
-          days={7}
-        />
-      ))}
-
-      {connected
-        .filter((domain) => domain.platform !== "github")
-        .map(({ platform, source }) => (
-          <RatingChart
-            key={platform}
-            platform={platform}
-            title={source + " contest"}
-            handle={handles[platform]}
-          />
-        ))}
-
-      <JourneyTimeline profiles={profiles} />
-    </section>
+            );
+          })}
+          <div className="pg-row pg-foot">
+            <Link href="/#profiles">{connected.length ? "Manage profiles" : "Add a profile"} →</Link>
+            {!!errors.length && <button onClick={retry}>Retry</button>}
+          </div>
+        </section>
+      </div>
+      {!!connected.length && <HistoryChart title="Activity history" points={points}
+        series={connected.map(p => p.id)} status={activityNotes.filter(Boolean).join(" ")} />}
+      {!!contests.length && <HistoryChart rating title="Contest ratings" points={ratingRows}
+        series={contests.map(p => p.id)} status={ratingNotes.filter(Boolean).join(" ")} />}
+    </div>
   );
 }

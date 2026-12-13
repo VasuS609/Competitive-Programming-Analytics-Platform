@@ -6,6 +6,21 @@ const { canRefreshProvider } = require("../utils/providerAccess");
 import type { NextFunction, Request, Response } from "express";
 import type { Platform } from "../types";
 import { isRecord } from "../types";
+import { getHistory } from "../services/metrics/history";
+
+router.get("/history/:platform/:handle", async (req: Request, res: Response) => {
+  const { platform, handle } = req.params;
+  if (platform !== "leetcode" && platform !== "codeforces" && platform !== "github") {
+    return res.status(404).json({ error: "Unknown platform" });
+  }
+  res.set("Cache-Control", "private, no-store");
+  const username = validateHandle(handle);
+  try {
+    return res.json(await getHistory(platform, username, canRefreshProvider(req)));
+  } catch {
+    return res.status(502).json({ error: "Activity history unavailable" });
+  }
+});
 
 function plainObject(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && Object.getPrototypeOf(value) === Object.prototype;

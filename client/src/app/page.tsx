@@ -7,7 +7,7 @@ const sections = [
     href: "/progress",
     icon: "progress",
     label: "Progress",
-    description: "See your activity calendar, streaks, and active days by week.",
+    description: "Plan today’s practice and explore your activity and contest ratings.",
   },
   {
     href: "/detailed",

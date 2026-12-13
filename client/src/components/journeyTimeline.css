@@ -1,8 +1,10 @@
 .journey {
   container-type: inline-size;
   margin-top: clamp(32px, 5vw, 60px);
-  padding-top: clamp(20px, 3vw, 32px);
-  border-top: 1px solid #d7dfd6;
+  padding: clamp(18px, 3vw, 32px);
+  background: white;
+  border: 1px solid #e1e4e7;
+  border-radius: 18px;
   min-width: 0;
   --journey-ink: #27352f;
   --journey-muted: #54645c;
@@ -151,8 +153,8 @@
   flex-direction: column;
   align-self: stretch;
   min-width: 0;
-  background: #faf6e9;
-  border: 1px solid #e7dcb7;
+  background: #f5f6f7;
+  border: 1px solid #dfe4e7;
   border-radius: 12px;
   overflow-wrap: anywhere;
 }
@@ -161,7 +163,7 @@
   padding: 20px 20px 16px;
 }
 .journey-byline {
-  color: #67562e;
+  color: #57646b;
   font-size: 0.76rem;
   font-weight: 700;
 }
@@ -170,7 +172,7 @@
 }
 .journey-story h3 {
   margin: 9px 0 8px;
-  color: #332f21;
+  color: #25292e;
   font:
     600 clamp(1.35rem, 2.2vw, 1.7rem) / 1.15 Georgia,
     serif;
@@ -178,7 +180,7 @@
 }
 .journey-story p {
   margin: 0;
-  color: #4a473b;
+  color: #41494f;
   font-size: 0.91rem;
   line-height: 1.55;
 }
@@ -188,11 +190,11 @@
   align-items: center;
   margin: 0 18px;
   padding: 10px 0;
-  border-top: 1px solid #e3d7b5;
+  border-top: 1px solid #dfe4e7;
 }
 .journey-pager span {
   margin-right: auto;
-  color: #655b43;
+  color: #566168;
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
 }
@@ -201,10 +203,10 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #baad8a;
+  border: 1px solid #cbd1d5;
   border-radius: 50%;
-  background: #fffcf3;
-  color: #433c28;
+  background: #ffffff;
+  color: #34393c;
   font-size: 1.1rem;
 }
 .journey-pager button:disabled {
@@ -212,7 +214,7 @@
   cursor: default;
 }
 .journey-pager button:enabled:hover {
-  background: #f4e7bf;
+  background: #e6eaed;
 }
 @container (min-width: 800px) {
   .journey-body {

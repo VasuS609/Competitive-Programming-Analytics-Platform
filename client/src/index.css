@@ -533,3 +533,13 @@ button {
     font-size: 16px;
   }
 }
+
+body:has(.pg-dashboard), body:has(.journey-page) {
+  background: #f4f5f6;
+  color: #25292e;
+}
+body:has(.pg-dashboard, .journey-page) .brand-mark { background: #33393e; }
+body:has(.pg-dashboard, .journey-page) .app-navigation a.active {
+  background: #e0e4e7;
+  color: #202327;
+}
