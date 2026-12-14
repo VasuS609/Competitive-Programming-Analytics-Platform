@@ -18,34 +18,56 @@ function getLastNDates(n : number) : string[] {
   return dates;
 }
 
-function buildCalendar(counts: Record<string, number>, days = 7) {
-  return getLastNDates(days).map((date) => ({
-    date,
-    count: Number(counts[date]) || 0,
-  }));
+function buildCalendar(count: Record<string, number>, days : number) : number[]{
+  const dates : string[] = getLastNDates(days);
+  let result = [];
+
+  for(const date of dates){
+    result.push(count[date] ?? 0);
+  }
+  
+  return result;
 }
 
-//------------------Safedate -------------------------------------
-const MIN_TS = 1230768000;
 
-function safeDate(seconds: number | string | null | undefined) {
-  if (seconds === null || seconds === undefined) return null;
+function toUTCDateString(value : unknown) : string | null{
+  let date : Date;
 
-  const s = Number(seconds);
+  if(value instanceof Date){
+    date = value;
+  }
+  else if(value === "string" || value === "number"){
+    date = new Date(value);
+  }
+  else return null;
 
-  if (!Number.isFinite(s)) return null;
-  if (s < MIN_TS) return null;
-  if (s > Date.now() / 1000 + 86400) return null;
+  if(Number.isNaN(date.getTime())) return null;
 
-  const d = new Date(s * 1000);
+  return date.toISOString().slice(0, 10);
+}
 
+
+const MIN_TS = 1230768000; //1jan2009 -> min time acceptable
+
+function safeDate(seconds : number | string | null | undefined) : string | null{
+  
+  if(seconds === null || seconds === undefined) return null;
+
+  const num = Number(seconds);
+
+  if(!Number.isFinite(num)) return null;
+  if(num < MIN_TS) return null;
+
+  if(num > Date.now() / 1000 + 86400) return null;
+
+  const d = new Date(num * 1000);
+  
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function safeDay(seconds: number | string | null | undefined) {
+function safeDay(seconds : number | string | null | undefined) : string | null{
   const iso = safeDate(seconds);
-  return iso ? iso.slice(0, 10) : null;
+  return iso? iso.slice(0, 10) : null;
 }
-//----------------------------------------------
 
 export { MIN_TS, safeDate, safeDay, getLastNDates, toUTCDateString, buildCalendar };
