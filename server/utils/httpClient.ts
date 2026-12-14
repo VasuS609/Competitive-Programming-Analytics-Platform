@@ -41,7 +41,7 @@ function retryDelay(response: Response) {
 }
 
 
-export async function fetchUpstream(
+export async function fetchJson(
     url: string,
     options: RequestInit,
     { retry = false }: { retry?: boolean } = {}
