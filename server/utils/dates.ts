@@ -1,48 +1,21 @@
-function getLastNDates(n: number) {
+function getLastNDates(n : number) : string[] {
+  if(!Number.isInteger(n) || n <= 0) return [];
+
   const dates = [];
-  const count = Math.max(0, Number.isInteger(n) ? n : 0);
+  const count = Math.max(0, n);
+
   const today = new Date();
 
-  today.setUTCHours(0, 0, 0, 0);
+  today.setUTCHours(0, 0, 0, 0) //hr min sc ms
 
-  for (let offset = count - 1; offset >= 0; offset -= 1) {
-    const date = new Date(today);
+  for(let offset = count - 1; count >= 0; offset--){
+    const date = new Date();
 
     date.setUTCDate(today.getUTCDate() - offset);
     dates.push(date.toISOString().slice(0, 10));
   }
 
   return dates;
-}
-
-function toUTCDateString(value: unknown): string | null {
-  if (typeof value === "string" && /^\d{4}-\d{1,2}-\d{1,2}$/.test(value)) {
-    const [year, month, day] = value.split("-").map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-
-    if (
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== month - 1 ||
-      date.getUTCDate() !== day
-    )
-      return null;
-
-    return date.toISOString().slice(0, 10);
-  }
-
-  if (value == null) return null;
-
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) return null;
-    return value.toISOString().slice(0, 10);
-  }
-  if (typeof value !== "string" && typeof value !== "number") return null;
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return null;
-
-  return date.toISOString().slice(0, 10);
 }
 
 function buildCalendar(counts: Record<string, number>, days = 7) {
