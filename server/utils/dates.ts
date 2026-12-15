@@ -8,7 +8,7 @@ function getLastNDates(n : number) : string[] {
 
   today.setUTCHours(0, 0, 0, 0) //hr min sc ms
 
-  for(let offset = count - 1; count >= 0; offset--){
+  for(let offset = count - 1; offset >= 0; offset--){
     const date = new Date();
 
     date.setUTCDate(today.getUTCDate() - offset);

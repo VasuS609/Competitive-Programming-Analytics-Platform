@@ -74,6 +74,7 @@ async function getCFAcceptedSubmissions(handle: string, days = 7, opts: RefreshO
 async function getCFAcceptedActivity(handle: string, days = 7, opts: RefreshOptions = {}) {
   const rows = await getCFAcceptedSubmissions(handle, days, opts);
   const byDate: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
+
   for (const row of rows) {
     if (!row.date) continue;
     const entry = byDate[row.date] || { submissions: 0, accepted: 0, nonAccepted: 0 };
@@ -81,6 +82,7 @@ async function getCFAcceptedActivity(handle: string, days = 7, opts: RefreshOpti
     entry.accepted += 1;
     byDate[row.date] = entry;
   }
+  
   return Object.entries(byDate).map(([date, entry]) => ({ date, ...entry }));
 }
 
