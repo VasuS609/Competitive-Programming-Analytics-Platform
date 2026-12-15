@@ -1,37 +1,46 @@
-const { safeDate, safeDay } = require("../../utils/dates");
+
 import { isRecord } from "../../types";
-import { fetchJson as typedFetchJson } from "../../utils/httpClient";
+import { safeDate, safeDay } from "../../utils/dates";
+import {fetchJson as typedFetchJson } from "../../utils/httpClient"
 
 type RatingContest = {
-  contestId: number;
-  contestName: string;
-  ratingUpdateTimeSeconds: number;
-  rank: number;
-  oldRating: number;
-  newRating: number;
+  contestId : number, 
+  contestName : string,
+  ratingUpdateTimeSeconds : number,
+  rank : number,
+  oldRating : number,
+  newRating : number,
+  increased ?: boolean
+}
+type CodeforcesRatingResponse = {
+  status: string;
+  result: RatingContest[];
 };
 
-async function fetchRatingHistory(handle: string) {
-  const body = await typedFetchJson<{ status: string; result: RatingContest[] }>(
-    `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`,
-    {
-      validate(value) {
-        if (!isRecord(value) || value.status !== "OK" || !Array.isArray(value.result)) {
-          const comment =
-            isRecord(value) && typeof value.comment === "string" ? value.comment : undefined;
-          throw Object.assign(new Error(comment || "Codeforces API Error"), { status: 502 });
-        }
-      },
+type FetchJsonOptions = RequestInit & {
+  validate?: (value: unknown) => void;
+};
+
+export async function fetchRatingHistory(handle: string) {
+  const options: FetchJsonOptions = {
+    validate(value: unknown) {
+      if (!isRecord(value) || value.status !== 'OK' || !Array.isArray(value.result)) {
+        const comment = isRecord(value) && typeof value.comment === 'string' ? value.comment : undefined;
+        throw Object.assign(new Error(comment || 'Codeforces API Error'), { status: 502 });
+      }
     },
-  );
+  };
+
+  const body = (await typedFetchJson(
+    `https://codeforces.com{encodeURIComponent(handle)}`,
+    options as RequestInit
+  )) as unknown as CodeforcesRatingResponse;
 
   return body.result.map((contest: RatingContest) => ({
     contestId: contest.contestId,
     contestName: contest.contestName,
-
     date: safeDay(contest.ratingUpdateTimeSeconds),
     time: safeDate(contest.ratingUpdateTimeSeconds),
-
     rank: contest.rank,
     oldRating: contest.oldRating,
     newRating: contest.newRating,
@@ -39,5 +48,3 @@ async function fetchRatingHistory(handle: string) {
     ratingChange: contest.newRating - contest.oldRating,
   }));
 }
-
-module.exports = { fetchRatingHistory };
