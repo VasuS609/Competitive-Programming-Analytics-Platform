@@ -1,62 +1,69 @@
-import type { CodeforcesSubmission } from "../../types";
-import { safeDate, safeDay } from "../../utils/dates";
+import { CodeforcesSubmission } from "../../types";
+import { safeDate } from "../../utils/dates";
 
-export function problemKey({ problem, contestId }: CodeforcesSubmission) {
-  if (!problem?.index) return null;
+
+
+export function problemKey({problem, contestId} : CodeforcesSubmission) {
+  if(!problem?.index) return null;
+  if(!problem?.contestId) return null;
+
   const contest = problem.contestId ?? contestId;
-  if (contest != null) return `${contest}-${problem.index}`;
+
+  if(contest !== null) return `${problem.contestId}:${problem.index}`;
+
   return problem.problemsetName ? `set:${problem.problemsetName}:${problem.index}` : null;
+
 }
 
-export function problemUrl({ problem, contestId }: CodeforcesSubmission) {
-  const contest = problem?.contestId ?? contestId;
-  if (contest == null || !problem?.index) return null;
-  const category = contest >= 100000 ? "gym" : "contest";
+export function problemUrl({problem, contestId} : CodeforcesSubmission) {
+  const contest = problem?.contestId?? contestId;
+
+  if(contest === null || contest === undefined || !problem?.index) return null;
+  
+  const category = contest >= 10000 ? "gym" : "contest";
+
   return `https://codeforces.com/${category}/${contest}/problem/${problem.index}`;
 }
 
-export function getFirstSolves(submissions: CodeforcesSubmission[]) {
+
+//nothing more than finding min timestamp of ok in hash map
+
+export function firstSolves(submissions : CodeforcesSubmission[]){
   const first = new Map<string, CodeforcesSubmission>();
-  for (const submission of submissions) {
-    if (submission.verdict !== "OK") continue;
-    const key = problemKey(submission);
-    if (!key) continue;
-    const previous = first.get(key);
-    if (!previous || (submission.creationTimeSeconds ?? Infinity) < (previous.creationTimeSeconds ?? Infinity)) {
-      first.set(key, submission);
+
+  for(const submission of submissions){
+    if(submission.verdict === "OK"){
+
+      const key = problemKey(submission);
+
+      if(!key) continue;
+
+      const previous = first.get(key);
+
+      if(!previous || (submission.creationTimeSeconds ?? Infinity) <  (previous.creationTimeSeconds ?? Infinity)){
+        first.set(key, submission);
+      }
     }
   }
   return first;
 }
 
-export function solvedProblem([id, submission]: [string, CodeforcesSubmission]) {
-  const { problem } = submission;
-  return {
-    id,
-    name: problem?.name || id,
-    index: problem?.index,
-    solvedAt: safeDate(submission.creationTimeSeconds),
-    rating: problem?.rating ?? null,
-    tags: problem?.tags ?? [],
-    url: problemUrl(submission),
-  };
-}
-
-export function toSubmission(submission: CodeforcesSubmission) {
+export function toSubmission(submission : CodeforcesSubmission){
   const problem = submission.problem || {};
+
   return {
-    id: submission.id,
+    id : submission.id,
 
-    date: safeDay(submission.creationTimeSeconds),
-    time: safeDate(submission.creationTimeSeconds),
+    date: safeDate(submission.creationTimeSeconds),
+    day : safeDate(submission.creationTimeSeconds),
 
-    contestId: problem.contestId ?? submission.contestId ?? null,
-    index: problem.index ?? null,
-    questionName: problem.name || "Unknown problem",
-    rating: problem.rating ?? null,
-    tags: problem.tags || [],
-    verdict: submission.verdict,
-    programmingLanguage: submission.programmingLanguage || null,
-    problemUrl: problemUrl(submission),
-  };
+    contestId : problem.contestId ?? submission.contestId ?? null,
+    index : problem.index ?? "Unknow Problem",
+    questionName : problem.name ?? null,
+    tags : problem.tags ?? [],
+    verdict : submission.verdict,
+    programmingLanguage : submission.programmingLanguage || null,
+    problemUrl : problemUrl(problem)
+  }
+
 }
