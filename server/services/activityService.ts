@@ -92,9 +92,11 @@ async function getLeetcodeActivity(handle: string, days = 7) {
     handle,
     days,
   );
+
   const daily: DailyActivity = Object.fromEntries(
     calendar.map(({ date, count }) => [date, { submissions: count }]),
   );
+  
   const activity = createActivity(days, daily);
   const { getLCStats } = require("./leetcode/lcService");
   const stats = await getLCStats(handle);

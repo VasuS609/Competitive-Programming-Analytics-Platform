@@ -1,5 +1,11 @@
 export type Platform = "codeforces" | "leetcode" | "github";
 
+export type FetchJsonOptions<T> = RequestInit & {
+  timeoutMs ?: number;
+  retry ?: boolean;
+  validate : (value: unknown) => value is T
+}
+
 export type DateRange = {
   from: string;
   to: string;

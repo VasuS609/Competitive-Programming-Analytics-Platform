@@ -1,15 +1,16 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { errorDetails } from "../types";
+import { errorDetails, FetchJsonOptions } from "../types";
 
 const retryWindows = new Map<string, number>();
 
 const CODEFORCES_ORIGIN = "https://codeforces.com";
 const CODEFORCES_INTERVAL_MS = 2000;
+const DEFAULT_TIMEOUT_MS = 5000;
 
 let nextCodeforcesCall = 0;
 
 
-function retryDelay(response: Response) {
+async function retryDelay(response: Response) {
 
     const header = response.headers.get("retry-after");
 
@@ -41,10 +42,12 @@ function retryDelay(response: Response) {
 }
 
 
-export async function fetchJson(
+export async function fetchUpstream(
+
     url: string,
     options: RequestInit,
-    { retry = false }: { retry?: boolean } = {}
+    { retry = false } = {}
+
 ): Promise<Response> {
 
     const endpoint = new URL(url);
@@ -121,7 +124,7 @@ export async function fetchJson(
             continue;
         }
 
-        const limited =response.status === 429 ||
+        const limited = response.status === 429 ||
         (
                 response.status === 403 &&
                 (
@@ -131,7 +134,7 @@ export async function fetchJson(
             );
 
         if (limited) {
-            const wait = Math.max(100, retryDelay(response));
+            const wait =  Math.max(100, await retryDelay(response));
 
              retryWindows.set(
                 budget,
@@ -166,20 +169,74 @@ export async function fetchJson(
             ? retryDelay(response)
             : 100 * (attempts + 1) + Math.random() * 100;
 
-        if (wait > 1500) {
+        if (await wait > 1500) {
 
             throw Object.assign(
                 new Error("Upstream service is temporarily unavailable"),
                 {
                     status: 503,
-                    retryAfter: Math.ceil(wait / 1000)
+                    retryAfter: Math.ceil(await wait / 1000)
                 }
             );
         }
 
-        await delay(wait, undefined, {
+        await delay(await wait, undefined, {
             signal: options.signal ?? undefined
         });
 
     }
+}
+
+
+export async function fetchJson<T>(
+    url: string,
+    options: FetchJsonOptions<T>
+) : Promise<T> {
+
+    const { //this is the expected body of response
+        timeoutMs = DEFAULT_TIMEOUT_MS,
+        retry = false,
+        validate,
+        ...requestOptions
+    } = options;
+
+    const controller = new AbortController();
+
+    const signal = requestOptions.signal 
+        ? AbortSignal.any([
+            requestOptions.signal,
+            controller.signal
+        ]) 
+        : controller.signal;
+
+    const timer = setTimeout(() => {
+        controller.abort();
+    }, (timeoutMs));
+
+    try{
+        const response = await fetchUpstream(
+            url, 
+            {
+                ...requestOptions,
+                signal
+            },
+            {retry}
+        )
+
+        if(!response.ok){
+            throw new Error(`HTTP Request Failed ${response.status}`);
+        }
+
+        const body : unknown = await response.json();
+
+        if(!validate(body)){
+            throw new Error(`Invalid API Response`)
+        }
+
+        return body;
+    }
+    finally{
+        clearTimeout(timer);
+    }
+
 }

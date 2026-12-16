@@ -2,7 +2,7 @@ function getLastNDates(n : number) : string[] {
   if(!Number.isInteger(n) || n <= 0) return [];
 
   const dates = [];
-  const count = Math.max(0, n);
+  const count = n;
 
   const today = new Date();
 
@@ -18,15 +18,13 @@ function getLastNDates(n : number) : string[] {
   return dates;
 }
 
-function buildCalendar(count: Record<string, number>, days : number) : number[]{
+function buildCalendar(count: Record<string, number>, days : number) {
   const dates : string[] = getLastNDates(days);
-  let result = [];
-
-  for(const date of dates){
-    result.push(count[date] ?? 0);
-  }
   
-  return result;
+  return dates.map((date) => ({
+    date, 
+    count : count[date] ?? 0,
+  }))
 }
 
 
@@ -36,7 +34,7 @@ function toUTCDateString(value : unknown) : string | null{
   if(value instanceof Date){
     date = value;
   }
-  else if(value === "string" || value === "number"){
+  else if(typeof value === "string" || typeof value === "number"){
     date = new Date(value);
   }
   else return null;
