@@ -22,9 +22,11 @@ async function queryUser<User>(handle: string, token: string, fields: string) {
 async function contributions(handle: string, token: string): Promise<History> {
   const { createdAt } = await queryUser<{ createdAt: string }>(handle, token, "createdAt");
   const years: string[] = [];
-  for (let year = new Date(createdAt).getUTCFullYear(); year <= new Date().getUTCFullYear(); year++) {
+  const now = new Date();
+  for (let year = new Date(createdAt).getUTCFullYear(); year <= now.getUTCFullYear(); year++) {
+    const end = year === now.getUTCFullYear() ? now.toISOString() : year + "-12-31T23:59:59Z";
     years.push(`y${year}: contributionsCollection(
-      from: "${year}-01-01T00:00:00Z", to: "${year}-12-31T23:59:59Z"
+      from: "${year}-01-01T00:00:00Z", to: "${end}"
     ) { contributionCalendar { weeks { contributionDays { date contributionCount } } } }`);
   }
   const user = await queryUser<Calendars>(handle, token, years.join("\n"));
@@ -50,4 +52,3 @@ export async function githubHistory(handle: string, token?: string): Promise<His
   const { counts, from } = await getGithubPushHistory(handle);
   return { counts, from, unit: "pushes" };
 }
-

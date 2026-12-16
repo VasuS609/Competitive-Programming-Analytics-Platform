@@ -1,4 +1,5 @@
-const { safeDay } = require("../utils/dates");
+import { countSubmissions } from "./codeforces/cfSubmissionsCalendar";
+import { fetchSubmissions } from "./codeforces/cfTotalAccepted";
 const { handleKey } = require("../utils/helpers");
 import type { DateRange, Platform } from "../types";
 import { errorDetails } from "../types";
@@ -33,17 +34,8 @@ const PLATFORMS = Object.keys(GROUP_OF);
 const CACHE_TTL = 10 * 60 * 1000;
 const cache = new Map<string, CacheEntry>();
 
-function bump(counts: Counts, date: string | null, amount: number): void {
-  if (date && amount > 0) counts[date] = (counts[date] || 0) + amount;
-}
-
 async function codeforcesCounts(handle: string): Promise<Counts> {
-  const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
-  const counts: Counts = {};
-  for (const submission of await fetchSubmissions(handle)) {
-    bump(counts, safeDay(submission.creationTimeSeconds ?? Number.NaN), 1);
-  }
-  return counts;
+  return countSubmissions(await fetchSubmissions(handle));
 }
 
 async function leetcodeCounts(handle: string): Promise<Counts> {

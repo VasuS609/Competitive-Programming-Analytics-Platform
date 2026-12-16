@@ -24,12 +24,15 @@ function dates(from: string, to: string) {
 export function activityPoints(history: Series, today: string) {
   const sources = Object.entries(history) as [PlatformId, History][];
   const starts = sources.map(([, source]) => source.from || Object.keys(source.counts).sort()[0] || today);
-  const start = [...starts].sort()[0];
+  // A truncated provider page can still include observations before full coverage starts.
+  const start = sources.map(([, source], i) =>
+    [starts[i], ...Object.keys(source.counts)].sort()[0],
+  ).sort()[0];
   if (!start) return [];
   return dates(start, today).map(date => {
     const point: Point = { date };
     sources.forEach(([id, source], i) => {
-      if (date >= starts[i]) point[id] = source.counts[date] ?? 0;
+      if (date >= starts[i] || date in source.counts) point[id] = source.counts[date] ?? 0;
     });
     return point;
   });

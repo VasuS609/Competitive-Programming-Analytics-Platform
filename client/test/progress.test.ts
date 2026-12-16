@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { zoom, activityPoints, ratingPoints } from "../src/features/Dashboards/progress/history.ts";
-import { completed, type Goal } from "../src/features/Dashboards/progress/goals.ts";
+import { completed, planKey, type Goal } from "../src/features/Dashboards/progress/goals.ts";
 
 test("activity preserves unknown coverage and fills known empty days", () => {
   const days = activityPoints({
@@ -38,4 +38,19 @@ test("automatic and manual counts do not double-count the same progress", () => 
   assert.equal(completed({ ...goal, done: 0, track: "daily", target: 1 }, {
     leetcode: { counts: {}, unit: "submissions", solves: [{ name: "Daily", daily: true }] },
   }), 1);
+});
+
+test("daily plans follow profile identity and UTC date", () => {
+  const handles = { codeforces: "User", leetcode: "", github: "" };
+  const key = planKey("2026-12-15", handles);
+  assert.equal(key, planKey("2026-12-15", { ...handles, codeforces: "user" }));
+  assert.notEqual(key, planKey("2026-12-15", { ...handles, github: "second" }));
+  assert.notEqual(key, planKey("2026-12-16", handles));
+});
+
+test("truncated push history retains observations without implying full coverage", () => {
+  const days = activityPoints({
+    github: { counts: { "2026-01-01": 3 }, unit: "pushes", from: "2026-01-03" },
+  }, "2026-01-03");
+  assert.deepEqual(days.map(day => day.github), [3, undefined, 0]);
 });

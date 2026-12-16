@@ -32,7 +32,6 @@ function createActivity(days: number, daily: DailyActivity, acceptedAvailable = 
   const acceptedProblemIds = rows.flatMap((row) => daily[row.date]?.acceptedProblemIds || []);
 
   return {
-
     range: { days, from: dates[0], to: dates[dates.length - 1] },
     totals: {
       submissions: rows.reduce((sum, row) => sum + row.submissions, 0),
@@ -45,7 +44,6 @@ function createActivity(days: number, daily: DailyActivity, acceptedAvailable = 
         : null,
     },
     daily: rows,
-
   };
 }
 
@@ -53,42 +51,26 @@ async function getCodeforcesActivity(handle: string, days = 7) {
   const submissions: CodeforcesSubmission[] = await fetchSubmissions(handle);
   const daily: DailyActivity = {};
 
-  submissions.forEach((submission) => {
-
-    const problem = submission.problem;
-    if (!problem || !submission.creationTimeSeconds) return;
-    
+  for (const submission of submissions) {
+    const date = safeDay(submission.creationTimeSeconds);
+    if (!date) continue;
+    const row: ActivityCounts = (daily[date] ??= { submissions: 0 });
+    // Count every attempt, but exclude pending and ignored verdicts from failure totals.
+    row.submissions++;
+    if (!submission.verdict) continue;
     const verdict = classifyVerdict(submission.verdict);
-    if (verdict === "ignored") return;
-
-    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
-    if (!date) return;
-    if (!daily[date]) {
-      daily[date] = {
-        submissions: 0,
-        acceptedSubmissions: 0,
-        acceptedProblemIds: [],
-        nonAcceptedSubmissions: 0,
-        nonAcceptedByTag: {},
-      };
-    }
-
-    daily[date].submissions += 1;
-
     if (verdict === "accepted") {
-      const row = daily[date];
       row.acceptedSubmissions = (row.acceptedSubmissions ?? 0) + 1;
       const key = problemKey(submission);
       if (key) (row.acceptedProblemIds ??= []).push(key);
-    } else {
-      const row = daily[date];
+    } else if (verdict === "notAccepted") {
       row.nonAcceptedSubmissions = (row.nonAcceptedSubmissions ?? 0) + 1;
-      for (const tag of problem.tags || []) {
+      for (const tag of submission.problem?.tags ?? []) {
         row.nonAcceptedByTag ??= {};
-        row.nonAcceptedByTag[tag] = (row.nonAcceptedByTag[tag] || 0) + 1;
+        row.nonAcceptedByTag[tag] = (row.nonAcceptedByTag[tag] ?? 0) + 1;
       }
     }
-  });
+  }
 
   return createActivity(days, daily, true);
 }
@@ -102,7 +84,7 @@ async function getLeetcodeActivity(handle: string, days = 7) {
   const daily: DailyActivity = Object.fromEntries(
     calendar.map(({ date, count }) => [date, { submissions: count }]),
   );
-  
+
   const activity = createActivity(days, daily);
   const { getLCStats } = require("./leetcode/lcService");
   const stats = await getLCStats(handle);

@@ -25,7 +25,11 @@ export default function useHistory(handles: Handles, day: string) {
           errors: prev.errors.filter(error => error !== key),
         }));
       } catch {
-        if (!signal.aborted) setState(prev => ({ ...prev, errors: [...new Set([...prev.errors, key])] }));
+        if (!signal.aborted) setState(prev => {
+          const remaining = { ...prev[kind] };
+          delete remaining[platform];
+          return { ...prev, [kind]: remaining, errors: [...new Set([...prev.errors, key])] };
+        });
       }
     }
 

@@ -28,3 +28,14 @@ test("forceRefresh starts a fresh load while another load is pending", async () 
   assert.equal(await initial, "stale");
   assert.equal(await cache.get("handle", async () => "unexpected"), "fresh");
 });
+
+test("an invalidated pending load cannot repopulate its cache", async () => {
+  const cache = createTtlCache();
+  let resolve;
+  const pending = cache.get("old", () => new Promise(done => { resolve = done; }));
+  await Promise.resolve();
+  cache.invalidate(key => key === "old");
+  resolve("stale");
+  await pending;
+  assert.equal(await cache.get("old", () => "fresh"), "fresh");
+});

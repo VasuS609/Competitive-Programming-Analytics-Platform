@@ -12,6 +12,7 @@ type Result = {
   solved?: number;
   total?: number;
   note?: string;
+  contestScore?: { solved: number; total: number };
 };
 
 function ContestQueue({ platform, handle }: { platform: string; handle: string }) {
@@ -77,7 +78,15 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
             </p>
           )}
 
+          {data.contestScore && (
+            <p>{data.contestScore.solved} of {data.contestScore.total} solved during the contest.</p>
+          )}
           {data.note && <p>{data.note}</p>}
+          {platform === "leetcode" && data.selected && data.total == null && (
+            <a className="text-link" href={`https://leetcode.com/contest/${data.selected}/`}>
+              View contest on LeetCode
+            </a>
+          )}
 
           <ul>
             {data.problems.map((problem) => (

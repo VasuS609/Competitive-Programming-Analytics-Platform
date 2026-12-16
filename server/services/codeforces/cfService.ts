@@ -1,10 +1,10 @@
 import { getFirstSolves, solvedProblem } from "./cfProblem";
 import type { RefreshOptions } from "../../utils/ttlCache";
 import { createTtlCache } from "../../utils/ttlCache";
-import { fetchJson } from "../../utils/httpClient";
+import { fetchCFList } from "./cfApi";
 import type { CodeforcesSubmission } from "../../types";
 import { isRecord } from "../../types";
-import { safeDate } from "../../utils/dates";
+import { safeDay } from "../../utils/dates";
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
 
@@ -12,21 +12,12 @@ const { codeforcesJourney } = require("../journey");
 
 const statsCache = createTtlCache();
 
-type CFResponse<T> = { status: string; result: T[]; comment?: string };
 type CFProfile = { handle: string; rank?: string; rating?: number };
 
-function validateCFResponse(body: unknown): void {
-
-  if (!isRecord(body) || body.status !== "OK" || !Array.isArray(body.result)) {
-    const comment = (isRecord(body) && typeof body.comment === "string") ? body.comment : undefined;
-    throw Object.assign(new Error(comment || "Codeforces API error"), { status: 502 });
-  }
-
-}
-
-async function fetchCFJson<T>(url: string): Promise<CFResponse<T>> {
-
-  return fetchJson<CFResponse<T>>(url, { validate: validateCFResponse });
+function isProfile(value: unknown): value is CFProfile {
+  return isRecord(value) && typeof value.handle === "string" &&
+    (value.rank == null || typeof value.rank === "string") &&
+    (value.rating == null || Number.isFinite(value.rating));
 }
 
 // All dates are stored and returned as UTC (YYYY-MM-DD).
@@ -34,7 +25,7 @@ function buildSolveActivity(firstSolves: Map<string, CodeforcesSubmission>) {
   const daily: Record<string, number> = {};
 
   for (const submission of firstSolves.values()) {
-    const date = safeDate(submission.creationTimeSeconds ?? Number.NaN);
+    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
     if (!date) continue;
     daily[date] = (daily[date] || 0) + 1;
   }
@@ -63,20 +54,18 @@ async function getRawData(handle: string, { forceRefresh = false }: RefreshOptio
 
   const [submissions, info] = await Promise.all([
     fetchSubmissions(handle, { forceRefresh }),
-    fetchCFJson(`https://codeforces.com/api/user.info?handles=${h}`),
+    fetchCFList(`user.info?handles=${h}`, isProfile),
   ]);
 
-  return { submissions, profile: info.result[0] as CFProfile };
+  if (!info.length) throw Object.assign(new Error("Codeforces profile missing"), { status: 502 });
+  return { submissions, profile: info[0] };
 }
 
 async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
   const { submissions, profile } = await getRawData(handle, opts);
   const firstSolves = getFirstSolves(submissions);
 
-  const problems = Array.from(
-    firstSolves,
-    solvedProblem)
-    .sort(
+  const problems = Array.from(firstSolves, solvedProblem).sort(
     (a, b) => (b.solvedAt ?? "").localeCompare(a.solvedAt ?? "") || a.name.localeCompare(b.name),
   );
 

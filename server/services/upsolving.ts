@@ -1,3 +1,4 @@
+import { problemUrl } from "./codeforces/cfProblem";
 import { fetchJson } from "../utils/httpClient";
 import type { CodeforcesSubmission } from "../types";
 import { createTtlCache } from "../utils/ttlCache";
@@ -13,6 +14,7 @@ type Result = {
   solved?: number;
   total?: number;
   note?: string;
+  contestScore?: { solved: number; total: number };
 };
 const cache = createTtlCache<Result>({
   shouldCache: (result) => result.total != null || !result.contests.length,
@@ -34,8 +36,9 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
   const submissions: CodeforcesSubmission[] = await fetchSubmissions(handle);
   const attendedIds = new Set<number>();
   for (const submission of submissions) {
-    if (submission.author?.participantType === "CONTESTANT" && submission.contestId) {
-      attendedIds.add(submission.contestId);
+    const id = submission.problem?.contestId ?? submission.contestId;
+    if (submission.author?.participantType === "CONTESTANT" && id != null) {
+      attendedIds.add(id);
     }
   }
 
@@ -50,7 +53,7 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
       contest: { name: string; phase: string };
       problems: { index: string; name: string }[];
     };
-  }>(`https://codeforces.com/api/contest.standings?from=1&count=1&contestId=${contest.id}`);
+  }>(`https://codeforces.com/api/contest.standings?contestId=${contest.id}`);
 
   if (standings.status !== "OK") throw new Error("Contest standings unavailable");
   contest.name = standings.result.contest.name;
@@ -61,14 +64,13 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
       problems: [],
       note: "This contest is still in progress.",
     };
-  const entries = submissions.filter((s) => String(s.problem?.contestId) === contest.id);
+  const entries = submissions.filter((s) => String(s.problem?.contestId ?? s.contestId) === contest.id);
   const problems = standings.result.problems.map(({ index, name }) => {
     const attempts = entries.filter((s) => s.problem?.index === index);
 
     return {
       name: index + ". " + name,
-
-      url: `https://codeforces.com/contest/${contest.id}/problem/${index}`,
+      url: problemUrl({ contestId: Number(contest.id), problem: { index } })!,
       attempted: attempts.some((s) => s.author?.participantType === "CONTESTANT"),
       solved: attempts.some((s) => s.verdict === "OK"),
     };
@@ -86,9 +88,12 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
 type LCHistory = {
   attended: boolean;
   ranking: number;
+  problemsSolved: number;
+  totalProblems: number;
   contest: { title: string; startTime: number };
 };
 type Standing = {
+  contest?: { duration?: number };
   total_rank: { username: string }[];
   submissions: Record<string, unknown>[];
   questions: { question_id: number; title: string; title_slug: string }[];
@@ -96,7 +101,6 @@ type Standing = {
 
 async function leetcode(handle: string, selected: string): Promise<Result> {
   const info = await fetchContestInfo(handle);
-
 
   if (!Array.isArray(info?.userContestRankingHistory))
     throw new Error("LeetCode contest attendance unavailable");
@@ -120,41 +124,45 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
   const contest = contests[index];
   if (!contest) return { contests, problems: [] };
   const entry = history[index];
+  function unavailable(): Result {
+    const { problemsSolved: solved, totalProblems: total } = entry;
+    const valid = Number.isInteger(solved) && Number.isInteger(total) &&
+      total > 0 && solved >= 0 && solved <= total;
+    return {
+      contests,
+      selected: contest.id,
+      contestScore: valid ? { solved, total } : undefined,
+      problems: [],
+      note: "LeetCode did not provide per-question standings for this contest.",
+    };
+  }
+
   const rankingsPerPage = 25;
   const page = Math.max(1, Math.ceil(entry.ranking / rankingsPerPage));
   let ranking: Standing;
   try {
     ranking = await fetchJson<Standing>(
-      "https://leetcode.com/contest/api/ranking/" +contest.id +"/?pagination=" + page +"&region=global",
+      `https://leetcode.com/contest/api/ranking/${contest.id}/?pagination=${page}&region=global`,
     );
   } catch {
-    return {
-      contests,
-      selected: contest.id,
-      problems: [],
-      note: "LeetCode standings could not be loaded for this contest.",
-    };
+    return unavailable();
   }
+  if (!Array.isArray(ranking?.total_rank) || !Array.isArray(ranking.submissions) ||
+      !Array.isArray(ranking.questions)) return unavailable();
   const position = ranking.total_rank.findIndex(
-    (user) => user.username.toLowerCase() === handle.toLowerCase(),
+    (user) => user?.username?.toLowerCase() === handle.toLowerCase(),
   );
   const results = ranking.submissions[position];
-  if (!results || !Array.isArray(ranking.questions))
-    return {
-      contests,
-      selected: contest.id,
-      problems: [],
-      note: "Question-level standings unavailable for this account.",
-    };
+  if (!results) return unavailable();
   const stats: {
     problems: { id: string }[];
     recentSubmissions: { titleSlug: string; timestamp: number | string }[];
   } = await getLCStats(handle);
   const knownSolved = new Set(stats.problems.map((p) => p.id));
-  const contestEnd = entry.contest.startTime + 90 * 60;
-  
-  const problems = ranking.questions.map((question) => ({
+  const duration = ranking.contest?.duration;
+  const contestEnd = duration && duration > 0 ? entry.contest.startTime + duration : null;
 
+  const problems = ranking.questions.map((question) => ({
     name: question.title,
     url: "https://leetcode.com/problems/" + question.title_slug + "/",
     solved: !!results[question.question_id] || knownSolved.has(question.title_slug),
@@ -163,7 +171,7 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
       return (
         submission.titleSlug === question.title_slug &&
         time >= entry.contest.startTime &&
-        time < contestEnd
+        contestEnd !== null && time < contestEnd
       );
     }),
   }));
@@ -177,8 +185,13 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
   };
 }
 
+export function invalidateUpsolving(platform: string, handle: string) {
+  const prefix = platform + ":" + handle.toLowerCase() + ":";
+  cache.invalidate(key => key.startsWith(prefix));
+}
+
 export function getUpsolving(platform: string, handle: string, contest: string) {
-  return cache.get(JSON.stringify([platform, handle.toLowerCase(), contest]), () =>
+  return cache.get([platform, handle.toLowerCase(), contest].join(":"), () =>
     platform === "codeforces" ? codeforces(handle, contest) : leetcode(handle, contest),
   );
 }

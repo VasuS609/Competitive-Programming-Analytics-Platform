@@ -1,21 +1,16 @@
-const { getCFAcceptedActivity } = require("./cfTotalAccepted");
-const { getCFNotAcceptedActivity } = require("./cfNotAccepted");
-const { getLastNDates } = require("../../utils/dates");
+import type { CodeforcesSubmission } from "../../types";
+import { buildCalendar, safeDay } from "../../utils/dates";
+import { fetchSubmissions } from "./cfTotalAccepted";
 
-async function getCodeforcesSubmissionCalendar(handle: string, days = 7) {
-  const [accepted, notAccepted] = await Promise.all([
-    getCFAcceptedActivity(handle, days),
-    getCFNotAcceptedActivity(handle, days),
-  ]);
-
-  const byDate: Record<string, number> = Object.fromEntries(
-    getLastNDates(days).map((date: string) => [date, 0]),
-  );
-
-  for (const row of [...accepted, ...notAccepted])
-    byDate[row.date] = (byDate[row.date] || 0) + row.submissions;
-
-  return Object.entries(byDate).map(([date, count]) => ({ date, count }));
+export function countSubmissions(rows: CodeforcesSubmission[]) {
+  const counts: Record<string, number> = {};
+  for (const row of rows) {
+    const day = safeDay(row.creationTimeSeconds);
+    if (day) counts[day] = (counts[day] ?? 0) + 1;
+  }
+  return counts;
 }
 
-module.exports = { getCodeforcesSubmissionCalendar };
+export async function getCodeforcesSubmissionCalendar(handle: string, days = 7) {
+  return buildCalendar(countSubmissions(await fetchSubmissions(handle)), days);
+}

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { completed, loadGoals, type Goal } from "./goals";
+import { useEffect, useState, type FormEvent } from "react";
+import { completed, loadGoals, planKey, type Goal } from "./goals";
+import type { Handles } from "../../../contracts";
 import type { Series } from "./history";
 
 const suggestions: Omit<Goal, "id" | "done">[] = [
@@ -8,11 +9,29 @@ const suggestions: Omit<Goal, "id" | "done">[] = [
   { title: "LeetCode · Medium DP", target: 2 },
 ];
 
-export default function DailyPlan({ day, activity }: { day: string; activity: Series }) {
-  const key = "practice:plan:" + day;
-  const [goals, setGoals] = useState(() => loadGoals(key));
+type PlanProps = { day: string; handles: Handles; activity: Series };
+
+export default function DailyPlan({ day, handles, activity }: PlanProps) {
+  const key = planKey(day, handles);
+  const legacyKey = "practice:plan:" + day;
+
+  const [goals, setGoals] = useState(() => loadGoals(key, legacyKey));
   const [temporary, setTemporary] = useState(false);
+
+  useEffect(() => {
+    try {
+      const old = localStorage.getItem(legacyKey);
+      if (old !== null && localStorage.getItem(key) === null) {
+        localStorage.setItem(key, old);
+        localStorage.removeItem(legacyKey);
+      }
+    } catch {
+      // Saving a task will show the storage warning when storage is blocked.
+    }
+  }, [key, legacyKey]);
+
   const [editing, setEditing] = useState<Partial<Goal> | null>(null);
+
   const total = goals.reduce((sum, g) => sum + g.target, 0);
   const done = goals.reduce((sum, g) => sum + completed(g, activity), 0);
   const percent = total ? Math.round(100 * done / total) : 0;
@@ -35,16 +54,19 @@ export default function DailyPlan({ day, activity }: { day: string; activity: Se
     const data = new FormData(event.currentTarget);
     const title = String(data.get("title")).trim();
     const target = Number(data.get("target"));
-    if (!title || target < 1) return;
-    const rating = Number(data.get("rating"));
+    if (!title || !Number.isInteger(target) || target < 1 || target > 999) return;
+    const rating = editing?.track === "rating" ? Number(data.get("rating")) : undefined;
     const track = editing?.track;
+
     const values = {
       title: track === "rating" ? `Codeforces · ${rating} rated` : title,
       target, track, rating,
     };
+
     if (editing?.id) {
-      save(goals.map(g => g.id === editing.id ? { ...g, ...values, done: Math.min(g.done, target) } : g));
+      save(goals.map(g => g.id === editing.id ? { ...g, ...values, done: track === "rating" && g.rating !== rating ? 0 : Math.min(g.done, target) } : g));
     } else add(values);
+
     setEditing(null);
   }
 
@@ -63,6 +85,7 @@ export default function DailyPlan({ day, activity }: { day: string; activity: Se
         const full = count === goal.target;
         const auto = completed({ ...goal, done: 0 }, activity);
         const change = (done: number) => save(goals.map(g => g.id === goal.id ? { ...g, done } : g));
+
         return (
           <div key={goal.id} className={full ? "pg-task complete" : "pg-task"}>
             <input type="checkbox" checked={full} disabled={auto === goal.target}
@@ -80,6 +103,7 @@ export default function DailyPlan({ day, activity }: { day: string; activity: Se
               onClick={() => { save(goals.filter(g => g.id !== goal.id)); setEditing(null); }}>×</button>
           </div>
         );
+
       })}
       {editing ? (
         <form className="pg-form" onSubmit={submit} key={editing.id ?? "new"}>

@@ -1,3 +1,5 @@
+import { invalidateHistory } from "./metrics/history";
+import { invalidateUpsolving } from "./upsolving";
 const { getPlatformService, getSupportedPlatforms } = require("./platformServices");
 import { isRecord } from "../types";
 
@@ -27,6 +29,8 @@ async function syncPlatform(handle: string, platform: string) {
 
   const { invalidateHeatmapCache } = require("./heatmapService");
   invalidateHeatmapCache(normalizedPlatform, normalizedHandle);
+  invalidateHistory(normalizedPlatform, normalizedHandle);
+  invalidateUpsolving(normalizedPlatform, normalizedHandle);
 
   const problems = isRecord(stats) && Array.isArray(stats.problems) ? stats.problems : [];
   const repositories =

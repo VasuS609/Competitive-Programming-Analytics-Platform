@@ -240,23 +240,26 @@ test("createActivity returns null accepted fields when acceptedAvailable=false",
 // ---------------------------------------------------------------------------
 // 6. Sync forces a fresh fetch (bypasses cache)
 // ---------------------------------------------------------------------------
-test("syncPlatform calls statsService with forceRefresh=true", async () => {
-  let calledWithForceRefresh = false;
-  const { getPlatformService } = require("../services/platformServices");
-  const { getSolvedProblems } = require("../services/solvedProblemService");
-
-  // Temporarily monkey-patch platformServices to inject a spy.
-  const originalGetPlatformService = require("../services/platformServices").getPlatformService;
-  // We test the flag is passed — syncPlatform passes { forceRefresh: true }
-  // to the statsService. We verify by wrapping the real service.
+test("syncPlatform requests fresh stats and invalidates cached history", async (t) => {
+  const { PLATFORM_REGISTRY } = require("../services/platformServices");
   const { syncPlatform } = require("../services/platformSyncService");
-
-  // The simplest verification: syncPlatform source passes forceRefresh.
-  const src = require("fs").readFileSync(
-    require("path").join(__dirname, "../services/platformSyncService.js"),
-    "utf8",
-  );
-  assert.ok(src.includes("forceRefresh: true"), "syncPlatform must pass forceRefresh: true");
+  const { getHistory } = require("../services/metrics/history");
+  const created_at = new Date().toISOString();
+  const day = created_at.slice(0, 10);
+  let pushes = 1;
+  t.mock.method(globalThis, "fetch", async () => Response.json(
+    Array.from({ length: pushes }, (_, id) => ({ id, created_at, type: "PushEvent" })),
+  ));
+  const stats = t.mock.method(PLATFORM_REGISTRY.github, "stats", async (handle, options) => {
+    pushes++;
+    await require("../services/github/githubService").getGithubPushHistory(handle, options);
+    return { repositories: [] };
+  });
+  const history = () => getHistory("github", "sync-fixture", false);
+  assert.equal((await history()).counts[day], 1);
+  await syncPlatform("Sync-Fixture", "github");
+  assert.deepEqual(stats.mock.calls[0].arguments, ["Sync-Fixture", { forceRefresh: true }]);
+  assert.equal((await history()).counts[day], 2);
 });
 
 // ---------------------------------------------------------------------------

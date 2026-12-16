@@ -1,6 +1,6 @@
 import { errorDetails } from "../../types";
 const { Credential, LeetCode, fetcher } = require("leetcode-query");
-const { fetchUpstream, DEFAULT_TIMEOUT_MS } = require("../../utils/httpClient");
+import { fetchUpstream, DEFAULT_TIMEOUT_MS } from "../../utils/httpClient";
 
 type LCClient = {
   user: (handle: string) => Promise<unknown>;

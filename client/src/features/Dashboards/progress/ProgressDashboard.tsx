@@ -16,6 +16,10 @@ export default function ProgressDashboard({ handles }: { handles: Handles }) {
     const timer = window.setInterval(() => setDay(utcToday()), 30000);
     return () => window.clearInterval(timer);
   }, []);
+  return <ProgressDay key={day} day={day} handles={handles} />;
+}
+
+function ProgressDay({ handles, day }: { handles: Handles; day: string }) {
   const { activity, ratings, errors, retry } = useHistory(handles, day);
   const connected = SUPPORTED_PLATFORMS.filter(p => handles[p.id]);
   const contests = connected.filter(p => p.id !== "github");
@@ -25,7 +29,11 @@ export default function ProgressDashboard({ handles }: { handles: Handles }) {
     const source = activity[id];
     if (errors.includes("activity" + id)) return label + " activity unavailable.";
     if (!source) return "Loading " + label + "…";
-    if (source.unit === "pushes") return "GitHub shows public pushes since " + source.from + ".";
+    if (source.unit === "pushes") {
+      return source.from && source.from <= day
+        ? "GitHub shows public pushes. Coverage before " + source.from + " is partial."
+        : "GitHub shows a partial list of recent public pushes.";
+    }
     return source.note;
   });
   const ratingNotes = contests.map(({ id, label }) => {
@@ -43,7 +51,7 @@ export default function ProgressDashboard({ handles }: { handles: Handles }) {
         })} · UTC</time>
       </header>
       <div className="pg-top">
-        <DailyPlan key={day} day={day} activity={activity} />
+        <DailyPlan handles={handles} day={day} activity={activity} />
         <section className="pg-card pg-today">
           <h2>Today’s activity</h2>
           {!connected.length && <p>Connect a profile to see today’s work, activity history and ratings.</p>}

@@ -1,3 +1,4 @@
+import type { Handles } from "../../../contracts";
 import type { Series } from "./history";
 
 export type Goal = {
@@ -19,9 +20,15 @@ export function completed(goal: Goal, activity: Series) {
   return Math.min(goal.target, Math.max(goal.done, recorded));
 }
 
-export function loadGoals(key: string): Goal[] {
+export function planKey(day: string, handles: Handles) {
+  const profile = [handles.codeforces, handles.leetcode, handles.github]
+    .map(handle => handle.trim().toLowerCase());
+  return `practice:plan:${day}:${profile.join(":")}`;
+}
+
+export function loadGoals(key: string, legacyKey?: string): Goal[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    const saved = JSON.parse(localStorage.getItem(key) ?? (legacyKey && localStorage.getItem(legacyKey)) ?? "[]");
     return Array.isArray(saved) ? saved.filter(g => g && typeof g.title === "string" &&
       typeof g.id === "string" && Number.isInteger(g.target) && g.target > 0 &&
       Number.isInteger(g.done) && g.done >= 0) : [];
