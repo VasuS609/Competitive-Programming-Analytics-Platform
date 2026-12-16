@@ -1,3 +1,7 @@
+"use client";
+
+import TrendBadge from "../../../components/TrendBadge";
+import PageHeader, { Chip, Skeleton } from "../../../components/PageHeader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Handles } from "../../../contracts";
@@ -44,29 +48,34 @@ function ProgressDay({ handles, day }: { handles: Handles; day: string }) {
 
   return (
     <div className="pg-dashboard">
-      <header className="pg-row pg-head">
-        <h1>Progress</h1>
-        <time dateTime={day}>{new Date(day).toLocaleDateString("en-GB", {
+      <PageHeader title="Progress" subtitle="Plan today’s practice and review your activity over time.">
+        <Chip>
+          <time dateTime={day}>{new Date(day).toLocaleDateString("en-GB", {
           weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
         })} · UTC</time>
-      </header>
-      <div className="pg-top">
+        </Chip>
+      </PageHeader>
+      <div className="pg-top panel-grid">
         <DailyPlan handles={handles} day={day} activity={activity} />
-        <section className="pg-card pg-today">
+        <section className="analytics-card pg-card pg-today">
           <h2>Today’s activity</h2>
           {!connected.length && <p>Connect a profile to see today’s work, activity history and ratings.</p>}
-          {connected.map(({ id, label }) => {
+          {connected.map(({ id, label, color }) => {
             const data = activity[id];
+            const previous = points.at(-2)?.[id];
             return (
               <div className="pg-record" key={id}>
                 <div className="pg-row">
-                  <strong>{label}</strong>
-                  <span>{data ? (data.counts[day] ?? 0) + " " + data.unit :
-                    errors.includes("activity" + id) ? "Unavailable" : "Loading…"}</span>
+                  <strong><i style={{ background: color }} />{label}</strong>
+                  <div>{data ? (data.counts[day] ?? 0) + " " + data.unit :
+                    errors.includes("activity" + id) ? "Unavailable" : <Skeleton label={"Loading " + label} height={20} />}</div>
                 </div>
+                {data && previous != null && (
+                  <TrendBadge delta={(data.counts[day] ?? 0) - previous} label="vs yesterday" />
+                )}
                 {!!data?.solves?.length && (
                   <details>
-                    <summary>{data.solves.length} {id === "leetcode" ? "recent accepts" : "new solves"}</summary>
+                    <summary>{data.solves.length} {(id === "leetcode" ? "recent accept" : "new solve") + (data.solves.length === 1 ? "" : "s")}</summary>
                     {data.solves.map((s, i) => <p key={i}>{s.name} · {s.rating ?? s.difficulty ?? "Unrated"}</p>)}
                   </details>
                 )}
@@ -79,10 +88,12 @@ function ProgressDay({ handles, day }: { handles: Handles; day: string }) {
           </div>
         </section>
       </div>
-      {!!connected.length && <HistoryChart title="Activity history" points={points}
-        series={connected.map(p => p.id)} status={activityNotes.filter(Boolean).join(" ")} />}
-      {!!contests.length && <HistoryChart rating title="Contest ratings" points={ratingRows}
-        series={contests.map(p => p.id)} status={ratingNotes.filter(Boolean).join(" ")} />}
+      <div className="panel-grid">
+        {!!connected.length && <HistoryChart title="Activity history" points={points}
+          series={connected.map(p => p.id)} status={activityNotes.filter(Boolean).join(" ")} />}
+        {!!contests.length && <HistoryChart rating title="Contest ratings" points={ratingRows}
+          series={contests.map(p => p.id)} status={ratingNotes.filter(Boolean).join(" ")} />}
+      </div>
     </div>
   );
 }

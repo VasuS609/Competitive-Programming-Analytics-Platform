@@ -1,3 +1,6 @@
+"use client";
+
+import { ChartTooltip } from "./CustomTooltip";
 import type { HeatmapDay, HeatmapResponse } from "../heatmapResponse";
 import { useMemo, useState } from "react";
 
@@ -94,7 +97,6 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
   return (
     <div className="heatmap">
       <div className="heatmap-head">
-        <h3>{months.length} month history</h3>
 
         <div className="heatmap-legend" aria-hidden="true">
           <span>Fewer events</span>
@@ -105,6 +107,13 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
         </div>
       </div>
 
+      {hovered && hoveredDay && (
+        <div className="heatmap-tip" aria-hidden>
+          <ChartTooltip label={formatLong(hovered)}>
+            <span>{hoveredDay.total} observed events{hoveredDay.partial && " · partial"}</span>
+          </ChartTooltip>
+        </div>
+      )}
       <div className="heatmap-scroll">
         <div className="heatmap-container">
           <div className="heatmap-weekdays-col" aria-hidden="true">
@@ -141,7 +150,6 @@ function ActivityHeatmap({ data }: { data: HeatmapResponse }) {
                         data-level={level}
                         data-partial={Boolean(day.partial)}
                         style={{ background: LEVEL_COLORS[level] }}
-                        title={`${day.total} event${day.total === 1 ? "" : "s"} on ${formatLong(date)}`}
                         aria-label={`${day.total} observed events on ${formatLong(date)}${day.partial ? ", incomplete data" : ""}`}
                         onMouseEnter={() => setHovered(date)}
                         onFocus={() => {

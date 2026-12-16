@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "../../components/PageHeader";
 import dynamic from "next/dynamic";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { SUPPORTED_PLATFORMS, type PlatformId } from "../../config/platforms";
@@ -7,7 +8,7 @@ import type { Handles } from "../../contracts";
 import { useProfile } from "../../context/useProfile";
 
 const HomeDashboard = dynamic(() => import("./HomeDashboard"), {
-  loading: () => <p className="status-panel" role="status">Loading overview…</p>,
+  loading: () => <Skeleton label="Loading overview" />,
 });
 
 const PLATFORM_MARKS = { codeforces: "CF", leetcode: "LC", github: "GH" };
@@ -78,13 +79,13 @@ export default function HomeProfiles({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <section className="home-hero" aria-labelledby="home-title">
+      <div>
         {children}
-        <section className="home-profile" id="profiles" aria-labelledby="profiles-title">
+        <section className="analytics-card home-profile" id="profiles" aria-labelledby="profiles-title">
           <h2 id="profiles-title">Your profiles</h2>
-          {ready ? <ProfileForm handles={handles} onSave={setHandles} /> : <p role="status">Loading saved profiles…</p>}
+          {ready ? <ProfileForm handles={handles} onSave={setHandles} /> : <Skeleton height={84} label="Loading saved profiles" />}
         </section>
-      </section>
+      </div>
       {ready && Object.values(handles).some(Boolean) && <HomeDashboard handles={handles} />}
     </>
   );

@@ -1,4 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+"use client";
+
+import { CheckCircle2, Flame } from "lucide-react";
+import { Chip } from "../../../components/PageHeader";
+import { PLATFORM_IDS } from "../../../config/platforms";
+import { activityPoints } from "./history";
+import { observedStreak } from "./plotRows";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { completed, loadGoals, planKey, type Goal } from "./goals";
 import type { Handles } from "../../../contracts";
 import type { Series } from "./history";
@@ -70,15 +77,20 @@ export default function DailyPlan({ day, handles, activity }: PlanProps) {
     setEditing(null);
   }
 
+  const streak = useMemo(() => observedStreak(activityPoints(activity, day), PLATFORM_IDS), [activity, day]);
+
   return (
-    <section className="pg-card pg-plan">
+    <section className="analytics-card pg-card pg-plan">
       <div className="pg-row">
-        <h2>Today’s plan</h2>
+        <div className="pg-row">
+          <h2>Today’s plan</h2>
+          {Object.keys(activity).length > 0 && <Chip><Flame size={14} aria-hidden />{streak}-day streak</Chip>}
+        </div>
         <button className="pg-primary" onClick={() => setEditing({ target: 1 })}>+ Add task</button>
       </div>
       <div className="pg-progress">
         <progress max={total || 1} value={done} aria-label="Daily target" />
-        <span aria-live="polite">{done} / {total} · {percent}%</span>
+        <span aria-live="polite">{total > 0 && done === total && <CheckCircle2 className="inline mr-1" size={16} aria-label="Complete" />}{done} / {total} · {percent}%</span>
       </div>
       {goals.map(goal => {
         const count = completed(goal, activity);
@@ -92,7 +104,7 @@ export default function DailyPlan({ day, handles, activity }: PlanProps) {
               aria-label={goal.title} onChange={() => change(full ? 0 : goal.target)} />
             <button className="pg-title" onClick={() => setEditing(goal)} title="Edit task">
               {goal.title}{((goal.track === "rating" && activity.codeforces) ||
-                (goal.track === "daily" && activity.leetcode)) && <small> · Auto</small>}
+                (goal.track === "daily" && activity.leetcode)) && <> <Chip>Auto</Chip></>}
             </button>
             <div className="pg-count">
               {goal.target > 1 && <button disabled={count <= auto} aria-label={"Decrease " + goal.title} onClick={() => change(count - 1)}>−</button>}

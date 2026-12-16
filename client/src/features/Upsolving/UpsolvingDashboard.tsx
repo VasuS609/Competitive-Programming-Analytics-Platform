@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader, { Chip, Skeleton } from "../../components/PageHeader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { request } from "../../api";
@@ -43,12 +44,13 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
   const data = currentResult?.data;
 
   return (
-    <section className="content-panel contest-panel">
+    <section className="analytics-card contest-panel">
       <h2>
+        <i className="inline-block size-2 rounded-full mr-2" style={{ background: "var(--" + platform + ")" }} />
         {platform === "codeforces" ? "Codeforces" : "LeetCode"} · {handle}
       </h2>
 
-      {!currentResult && <p role="status">Loading contest history…</p>}
+      {!currentResult && <Skeleton label="Loading contest history" height={220} />}
       {currentResult?.error && (
         <p role="alert">
           {currentResult.error} <button onClick={() => setAttempt(attempt + 1)}>Retry</button>
@@ -91,8 +93,8 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
           <ul>
             {data.problems.map((problem) => (
               <li key={problem.url}>
-                <a className="text-link" href={problem.url}>{problem.name}</a> ·{" "}
-                {problem.attempted ? "Retry" : "Next problem"}
+                <a className="text-link" href={problem.url}>{problem.name}</a>
+                <Chip>{problem.attempted ? "Retry" : "Next problem"}</Chip>
               </li>
             ))}
           </ul>
@@ -111,15 +113,12 @@ export default function UpsolvingDashboard() {
 
   return (
     <>
-      <section className="hero">
-        <h1>Upsolving</h1>
-        <p className="hero-copy">Revisit missed problems from contests you entered, then try the next two.</p>
-      </section>
+      <PageHeader title="Upsolving" subtitle="Revisit missed contest problems and choose what to practice next." />
 
       {!ready ? (
-        <p className="status-panel" role="status">Loading profiles…</p>
+        <Skeleton label="Loading profiles" />
       ) : (
-        <>
+        <div className="panel-grid">
           {!handles.codeforces && !handles.leetcode && (
             <p className="status-panel">
               <Link className="text-link" href="/#profiles">Add a Codeforces or LeetCode profile</Link> to see missed contest problems.
@@ -131,7 +130,7 @@ export default function UpsolvingDashboard() {
             .map((id) => (
               <ContestQueue key={id + handles[id]} platform={id} handle={handles[id]} />
             ))}
-        </>
+        </div>
       )}
     </>
   );

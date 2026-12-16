@@ -1,3 +1,8 @@
+"use client";
+
+import SegmentedControl from "../../components/SegmentedControl";
+import { Chip } from "../../components/PageHeader";
+import StatTile, { KpiGrid } from "../../components/KpiCard";
 import type { ProfilePanelProps } from "../../contracts";
 import ProblemTable from "./components/ProblemTable";
 import useStats from "../../hooks/useStats";
@@ -5,6 +10,11 @@ import SubmissionCalendar from "./components/SubmissionCalendar";
 import RatingChart from "./components/RatingChart";
 import { usePlatformSync } from "../../hooks/usePlatformSync";
 import { useState } from "react";
+
+const activityRanges = [
+  { value: 7, label: "7D" }, { value: 30, label: "30D" },
+  { value: 183, label: "6M" }, { value: 365, label: "1Y" },
+];
 
 function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
   const [days, setDays] = useState(7);
@@ -19,6 +29,7 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
 
   const displayName = data?.username || data?.name || data?.handle || handle;
 
+  const placeholderCount = platform === "codeforces" ? 3 : platform === "github" ? 4 : 6;
   const details = !data
     ? []
     : platform === "github"
@@ -59,7 +70,8 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
     <section className="dashboard-stack">
       <div className="detail-heading">
         <h2>{displayName}</h2>
-        <span className="platform-badge">{platform}</span>
+        <Chip><i className="size-2 rounded-full" style={{ background: "var(--" + platform + ")" }} />{title}</Chip>
+        <SegmentedControl label="Activity range" options={activityRanges} value={days} onChange={setDays} />
 
         {process.env.NODE_ENV === "development" && (
           <button type="button" onClick={sync} disabled={syncing} className="tab-button">
@@ -80,9 +92,13 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
       )}
 
       {loading && (
-        <p className="status-panel" role="status">
-          Loading profile stats…
-        </p>
+        <div role="status" aria-label="Loading profile stats">
+          <KpiGrid>
+            {Array.from({ length: placeholderCount }, (_, index) => (
+              <StatTile key={index} loading />
+            ))}
+          </KpiGrid>
+        </div>
       )}
       {error && (
         <div className="status-panel">
@@ -96,37 +112,18 @@ function DetailedDashboard({ handle, title, platform }: ProfilePanelProps) {
       )}
       {!loading && !error && !data && <p className="status-panel">No {title} data found.</p>}
       {data && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {details.map(([label, value]) => (
-            <div className="metric" key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </div>
-          ))}
+        <div className={"stats-" + platform}>
+          <KpiGrid>
+            {details.map(([label, value]) => (
+              <StatTile key={label} label={String(label)} value={value} />
+            ))}
+          </KpiGrid>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="panel-grid">
         {platform !== "github" && <RatingChart handle={handle} platform={platform} title={title} />}
-
-        <div>
-          <label>
-            Activity range{" "}
-            <select className="data-select" value={days} onChange={(event) => setDays(Number(event.target.value))}>
-              {[
-                [7, "Past seven days"],
-                [30, "Past 30 days"],
-                [183, "Past six months"],
-                [365, "Past year"],
-              ].map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <SubmissionCalendar handle={handle} platform={platform} title={title} days={days} />
-        </div>
+        <SubmissionCalendar handle={handle} platform={platform} title={title} days={days} />
       </div>
 
       {data && (

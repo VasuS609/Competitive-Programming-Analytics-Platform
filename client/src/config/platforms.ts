@@ -1,7 +1,7 @@
 export const SUPPORTED_PLATFORMS = [
-  { id: "codeforces", label: "Codeforces", color: "#e4572e" },
-  { id: "leetcode", label: "LeetCode", color: "#f2c94c" },
-  { id: "github", label: "GitHub", color: "#24292f" },
+  { id: "codeforces", label: "Codeforces", color: "var(--codeforces)" },
+  { id: "leetcode", label: "LeetCode", color: "var(--leetcode)" },
+  { id: "github", label: "GitHub", color: "var(--github)" },
 ] as const;
 
 export type PlatformId = (typeof SUPPORTED_PLATFORMS)[number]["id"];

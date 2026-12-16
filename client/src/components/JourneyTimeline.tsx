@@ -1,3 +1,6 @@
+"use client";
+
+import { Skeleton } from "./PageHeader";
 import type { CSSProperties } from "react";
 import type { PlatformId } from "../config/platforms";
 import type { ProfileStats } from "../contracts";
@@ -44,6 +47,7 @@ export default function JourneyTimeline({
         ...event,
         key: JSON.stringify([id, data?.handle, event.id]),
         source: labels[id],
+        color: "var(--" + id + ")",
       })),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -59,17 +63,16 @@ export default function JourneyTimeline({
   for (let i = 0; i < events.length; i += columns) rows.push(events.slice(i, i + columns));
 
   return (
-    <section ref={container} className="journey" aria-labelledby={heading}>
+    <section ref={container} className="analytics-card journey" aria-labelledby={heading}>
       <header className="journey-head">
-        <h2 id={heading}>Your coding journey</h2>
+        <h2 id={heading}>Milestones</h2>
         {active && (
           <p>
-            Start at the top left and follow the gold dots. Select a milestone to read the story
-            behind it.
+            Select a milestone or use the arrow keys to read its story.
           </p>
         )}
       </header>
-      {pending.length > 0 && <p role="status">Loading history from {pending.join(", ")}…</p>}
+      {pending.length > 0 && <Skeleton label={"Loading " + pending.join(", ")} />}
       {missing.length > 0 && <p role="status">History unavailable for {missing.join(", ")}.</p>}
       {!active && !pending.length && (
         <p>No dated milestones are available from these profiles yet.</p>
@@ -81,13 +84,29 @@ export default function JourneyTimeline({
               <div
                 key={i}
                 className={"journey-row" + (i % 2 ? " backwards" : "")}
-                style={{ "--used": row.length } as CSSProperties}
+                data-complete={index >= (i + 1) * columns}
+                style={{
+                  "--used": row.length,
+                  "--progress": Math.max(0, Math.min(columns, index - i * columns + 0.5)) / columns * 100 + "%",
+                } as CSSProperties}
               >
                 {row.map((event, j) => (
                   <button
                     key={event.key}
                     type="button"
                     className="journey-stop"
+                    style={{ "--source": event.color } as CSSProperties}
+                    data-past={i * columns + j < index}
+                    tabIndex={event.key === active.key ? 0 : -1}
+                    onKeyDown={e => {
+                      const change = { ArrowRight: 1, ArrowDown: 1, ArrowUp: -1, ArrowLeft: -1 };
+                      if (!(e.key in change)) return;
+                      e.preventDefault();
+                      const next = index + change[e.key as keyof typeof change];
+                      if (!events[next]) return;
+                      setSelection(events[next].key);
+                      container.current?.querySelectorAll<HTMLButtonElement>(".journey-stop")[next]?.focus();
+                    }}
                     aria-pressed={event.key === active.key}
                     aria-controls={detail}
                     aria-label={formatDate(event.date) + ", " + event.source + ", " + event.title}

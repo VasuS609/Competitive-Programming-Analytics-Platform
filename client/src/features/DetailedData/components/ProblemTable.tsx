@@ -1,3 +1,7 @@
+"use client";
+
+import { Skeleton } from "../../../components/PageHeader";
+import SegmentedControl from "../../../components/SegmentedControl";
 import type { PlatformId } from "../../../config/platforms";
 import type { Problem } from "../../../contracts";
 import { useEffect, useState } from "react";
@@ -55,19 +59,9 @@ function ProblemTable({
       <div className="table-heading">
         <h3>{heading}</h3>
 
-        <label>
-          Rows
-          <select
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-          >
-            <option value="10">10</option>
-            <option value="20">20</option>
-          </select>
-        </label>
+        <SegmentedControl label="Rows per page" value={pageSize}
+          options={[{ value: 10, label: "10 rows" }, { value: 20, label: "20 rows" }]}
+          onChange={size => { setPageSize(size); setPage(1); }} />
       </div>
 
       {platform === "leetcode" && (
@@ -81,9 +75,7 @@ function ProblemTable({
       ) : (
         <>
           {remote && !currentResult && (
-            <p className="muted" role="status">
-              Loading solved problems…
-            </p>
+            <Skeleton label="Loading solved problems" height={Math.min(totalRows, pageSize) * 46} />
           )}
           {currentResult?.error && (
             <div role="alert">

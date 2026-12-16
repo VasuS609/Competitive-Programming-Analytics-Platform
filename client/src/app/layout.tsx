@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ProfileProvider } from "../context/ProfileContext";
 import DashboardHeader from "../components/DashboardHeader";
+import "@fontsource-variable/geist/index.css";
 import "../index.css";
 
 export const metadata: Metadata = {

@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { CartesianGrid, Area, Bar, Line, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { SUPPORTED_PLATFORMS, type PlatformId } from "../../../config/platforms";
 import { zoom, type Point } from "./history";
 
-const colors = { codeforces: "#466aa4", leetcode: "#bd7527", github: "#348276" };
+import SegmentedControl from "../../../components/SegmentedControl";
+import { Skeleton } from "../../../components/PageHeader";
+import { ChartTooltip } from "../../../components/CustomTooltip";
+import { axis, grid, cursor, activeDot } from "../../../components/chartStyle";
+import { firstActive, plotRows } from "./plotRows";
+
+const ranges = [7, 30, 365, 0].map((value, i) => ({ value, label: ["7D", "30D", "1Y", "All"][i] }));
 const format = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
@@ -21,10 +29,19 @@ export default function HistoryChart({ title, points, series, rating, status }: 
   const plot = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<PlatformId[]>([]);
   const [view, setView] = useState<{ start: number; size: number } | null>(null);
-  const length = points.length;
+  const uid = useId();
+  const history = rating ? points : firstActive(points, series);
+  const length = history.length;
   const size = Math.min(view?.size ?? length, length);
   const start = Math.min(view?.start ?? 0, length - size);
-  const rows = points.slice(start, start + size).map(row => ({ ...row, time: Date.parse(row.date) }));
+  const active = series.filter(id => !hidden.includes(id));
+  const platforms = SUPPORTED_PLATFORMS.filter(p => series.includes(p.id));
+  const weekly = !rating && (!view || view.size > 30);
+  const rows: (Point & { time?: number; end?: string; average?: number | null })[] = rating
+    ? points.map(row => ({ ...row, time: Date.parse(row.date) }))
+    : plotRows(history, active, start, size, weekly);
+  const loading = status.includes("Loading");
+  const range = view?.size ?? 0;
 
   useEffect(() => {
     const node = plot.current;
@@ -43,52 +60,67 @@ export default function HistoryChart({ title, points, series, rating, status }: 
   }, [length, start, size, rating]);
 
   return (
-    <section className="pg-card pg-history">
-      <div className="pg-row">
+    <section className="analytics-card pg-card pg-history">
+      <div className="pg-row pg-chart-head">
         <h2>{title}</h2>
-        {!rating && length > 0 && (
-          <div className="pg-ranges">
-            {[7, 30, 365, 0].map((days, i) => (
-              <button key={days} aria-pressed={days ? size === days && length > days : size === length}
-                onClick={() => setView(days ? { start: Math.max(0, length - days), size: days } : null)}>
-                {["7D", "30D", "1Y", "All"][i]}
-              </button>
-            ))}
-          </div>
+        {!rating && (
+          <SegmentedControl label="Activity range" options={ranges} value={range}
+            onChange={days => setView(days ? { start: Math.max(0, length - days), size: days } : null)} />
         )}
       </div>
+      <p className="pg-note">{rating ? "Rating after each contest" : weekly ? "Weekly totals · 7-day average per day (right axis)" : "Daily totals · 7-day average"}</p>
       <div className="pg-legend">
-        {SUPPORTED_PLATFORMS.filter(p => series.includes(p.id)).map(({ id, label }) => (
+        {platforms.map(({ id, label, color }) => (
           <button key={id} aria-pressed={!hidden.includes(id)}
             onClick={() => setHidden(hidden.includes(id) ? hidden.filter(p => p !== id) : [...hidden, id])}>
-            <i style={{ background: colors[id] }} />{label}
+            <i style={{ background: color }} />{label}
           </button>
         ))}
+        {!rating && <span>┄ 7-day avg</span>}
       </div>
+      {!length && (loading ? <Skeleton label={status} /> :
+        <div className="grid h-60 place-items-center text-slate-600">{status || "No recorded activity yet."}</div>)}
       {length > 0 && (
         <div className="pg-plot" ref={plot}>
           <ResponsiveContainer width="100%" height={235} minWidth={0}>
-            <LineChart data={rows} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e7e9eb" strokeDasharray="3 4" />
-              <XAxis dataKey="time" type="number" domain={["dataMin", "dataMax"]}
-                ticks={rows.filter((_, i) => i % Math.ceil(size / 7) === 0).map(row => row.time)}
-                tickFormatter={label} minTickGap={24} tickMargin={10} axisLine={false} tickLine={false} />
-              <YAxis width={40} allowDecimals={false} axisLine={false} tickLine={false}
-                domain={rating ? ["auto", "auto"] : [0, "auto"]} />
-              <Tooltip labelFormatter={time => label(Number(time))}
-                contentStyle={{ borderRadius: 10, borderColor: "#ddd", fontSize: 13 }} />
-              {SUPPORTED_PLATFORMS.filter(p => series.includes(p.id)).map(({ id, label }) => (
-                <Line key={id} name={label} dataKey={id} hide={hidden.includes(id)}
-                  stroke={colors[id]} dot={size <= 10 || rating ? { r: size > 60 ? 1 : 3 } : false}
-                  strokeWidth={size > 400 ? 1.3 : 2.1} isAnimationActive={false} connectNulls={rating} />
+            <ComposedChart data={rows} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid {...grid} />
+              <XAxis {...axis} dataKey={rating ? "time" : "date"} type={rating ? "number" : "category"}
+                domain={["dataMin", "dataMax"]} minTickGap={20} tickMargin={8}
+                tickFormatter={value => label(rating ? value : Date.parse(value)).slice(0, size > 365 ? undefined : -5)} />
+              <YAxis {...axis} width={40} allowDecimals={false} domain={rating ? ["auto", "auto"] : [0, "auto"]} />
+              {weekly && <YAxis {...axis} yAxisId="average" orientation="right" width={32} />}
+              <Tooltip isAnimationActive={false} cursor={cursor} content={({ active, payload, label: date }) => {
+                if (!active || !payload?.length) return null;
+                const end = payload[0].payload.end;
+                const period = rating ? label(Number(date)) : date + (weekly && date !== end ? " – " + end : "");
+                return <ChartTooltip active label={period} payload={payload} />;
+              }} />
+              <defs>
+                {platforms.map(({ id, color }) => (
+                  <linearGradient key={id} id={uid + id} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor={color} stopOpacity={0.3} />
+                    <stop offset="1" stopColor={color} stopOpacity={0} />
+                  </linearGradient>
+                ))}
+              </defs>
+              {platforms.map(({ id, label, color }) => rating ? (
+                <Area key={id} name={label} dataKey={id} hide={hidden.includes(id)} connectNulls
+                  stroke={color} strokeWidth={2} fill={"url(#" + uid + id + ")"} fillOpacity={1}
+                  dot={{ r: size > 60 ? 1 : 2.5 }} activeDot={activeDot} isAnimationActive={false} />
+              ) : (
+                <Bar key={id} name={label} dataKey={id} hide={hidden.includes(id)} stackId="activity"
+                  maxBarSize={28} fill={color} isAnimationActive={false} />
               ))}
-            </LineChart>
+              {!rating && active.length > 0 && <Line name="7-day avg" dataKey="average" yAxisId={weekly ? "average" : 0}
+                stroke="#334155" strokeDasharray="5 3" strokeWidth={2} dot={rows.length === 1 ? { r: 3 } : false} activeDot={activeDot} isAnimationActive={false} />}
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       )}
       {!rating && length > 0 && (
         <div className="pg-row pg-window">
-          <span>{label(rows[0].time)}{size > 1 && " – " + label(rows[size - 1].time)}</span>
+          <span>{label(Date.parse(history[start].date))}{size > 1 && " – " + label(Date.parse(history[start + size - 1].date))}</span>
           {size < length ? (
             <input type="range" aria-label="Move through activity history" min={0} max={length - size}
               value={start} onChange={e => setView({ start: Number(e.target.value), size })} />
@@ -99,7 +131,7 @@ export default function HistoryChart({ title, points, series, rating, status }: 
           </div>
         </div>
       )}
-      {status && <p className="pg-note" role="status">{status}</p>}
+      {length > 0 && status && !loading && <p className="pg-note" role="status">{status}</p>}
     </section>
   );
 }

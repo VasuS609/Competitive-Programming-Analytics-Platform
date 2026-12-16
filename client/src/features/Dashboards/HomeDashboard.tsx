@@ -1,3 +1,11 @@
+"use client";
+
+import { CountUp } from "../../components/KpiCard";
+import ChartCard from "../../components/ChartContainer";
+import { ChartTooltip } from "../../components/CustomTooltip";
+import { axis, grid, cursor } from "../../components/chartStyle";
+import { Skeleton } from "../../components/PageHeader";
+import SegmentedControl from "../../components/SegmentedControl";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ActivityHeatmap from "../../components/ActivityHeatmap";
@@ -15,11 +23,11 @@ function ProfileSummary({ handle, platform, label }: { handle: string; platform:
   const rating = data?.rating ?? data?.currentRating;
 
   return (
-    <article className="content-panel overview-stat">
-      <h3>{label}</h3>
+    <article className="analytics-card overview-stat">
+      <h3><i className="size-2 rounded-full" style={{ background: "var(--" + platform + ")" }} />{label}</h3>
       <p className="overview-handle">{handle}</p>
       {loading ? (
-        <p role="status">Loading profile…</p>
+        <Skeleton height={94} label="Loading profile" />
       ) : error ? (
         <div>
           <p role="alert">{error.message}</p>
@@ -27,7 +35,7 @@ function ProfileSummary({ handle, platform, label }: { handle: string; platform:
         </div>
       ) : (
         <>
-          <strong>{total?.toLocaleString() ?? "Unavailable"}</strong>
+          <strong>{total != null ? <CountUp value={total} /> : "Unavailable"}</strong>
           <p>{isGitHub ? "Public pushes in the last 30 days" : "Problems solved"}</p>
           {rating != null && <p>Contest rating {Math.round(rating).toLocaleString()}</p>}
         </>
@@ -55,48 +63,41 @@ export default function HomeDashboard({ handles }: { handles: Handles }) {
           <ProfileSummary key={id} handle={handles[id]} platform={id} label={label} />
         ))}
       </div>
-      <section className="content-panel overview-panel">
-        <h3>Activity in the last 3 months</h3>
-        {heatmap.loading && <p role="status">Loading activity…</p>}
-        {heatmap.error && <p role="alert">{heatmap.error.message}</p>}
-        {heatmapFailures.length > 0 && (
-          <p role="status">Activity unavailable for {heatmapFailures.map(({ label }) => label).join(", ")}.</p>
-        )}
-        {heatmap.data && <ActivityHeatmap data={heatmap.data} />}
-      </section>
-      {(handles.codeforces || handles.leetcode) && (
-        <section className="content-panel overview-panel">
-          <div className="overview-heading">
-            <h3>Daily submissions</h3>
-            <label>
-              Range{" "}
-              <select className="data-select" value={days} onChange={({ target }) => setDays(target.value === "30" ? 30 : 7)}>
-                <option value={7}>Last 7 days</option>
-                <option value={30}>Last 30 days</option>
-              </select>
-            </label>
-          </div>
-          {activity.loading && <p role="status">Loading submissions…</p>}
-          {activity.error && <p role="alert">{activity.error.message}</p>}
-          {submissionFailures.length > 0 && (
-            <p role="status">Submissions unavailable for {submissionFailures.map(({ label }) => label).join(", ")}.</p>
+      <div className="panel-grid">
+        <section className="analytics-card p-5">
+          <h3 className="font-semibold">Activity in the last 3 months</h3>
+          {heatmap.loading && <Skeleton height={290} label="Loading activity" />}
+          {heatmap.error && <p role="alert">{heatmap.error.message}</p>}
+          {heatmapFailures.length > 0 && (
+            <p role="status">Activity unavailable for {heatmapFailures.map(({ label }) => label).join(", ")}.</p>
           )}
-          {submissionSources.length > 0 && (
-            <>
-              <p>{submissionSources.map(({ label }) => label).join(" + ")}</p>
-              <ResponsiveContainer width="100%" height={220} minWidth={0}>
-                <BarChart data={activity.data?.daily}>
-                  <CartesianGrid stroke="#e5e5ef" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={(date: string) => date.slice(5)} fontSize={12} />
-                  <YAxis allowDecimals={false} width={38} fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="submissions" name="Submissions" fill="#5940d5" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </>
-          )}
+          {heatmap.data && <ActivityHeatmap data={heatmap.data} />}
         </section>
-      )}
+        {(handles.codeforces || handles.leetcode) && (
+          <ChartCard title="Daily submissions" loading={activity.loading}
+            subtitle={submissionSources.map(({ label }) => label).join(" + ") || "Submissions across connected profiles"}
+            actions={<SegmentedControl<7 | 30> label="Submission range" value={days}
+              options={[{ label: "7D", value: 7 }, { label: "30D", value: 30 }]} onChange={setDays} />}
+            emptyState={!activity.loading && !activity.error && !submissionSources.length && !submissionFailures.length
+              ? <p>No submission history available.</p> : null}>
+            {activity.error && <p role="alert">{activity.error.message}</p>}
+            {submissionFailures.length > 0 && (
+              <p role="status">Submissions unavailable for {submissionFailures.map(({ label }) => label).join(", ")}.</p>
+            )}
+            {submissionSources.length > 0 && (
+                <ResponsiveContainer width="100%" height={220} minWidth={0}>
+                  <BarChart data={activity.data?.daily}>
+                    <CartesianGrid {...grid} />
+                    <XAxis {...axis} dataKey="date" tickFormatter={(date: string) => date.slice(5)} />
+                    <YAxis {...axis} allowDecimals={false} width={38} />
+                    <Tooltip content={<ChartTooltip />} cursor={cursor} isAnimationActive={false} />
+                    <Bar dataKey="submissions" name="Submissions" isAnimationActive={false} maxBarSize={38} fill={submissionSources.length === 1 ? submissionSources[0].color : "#64748b"} radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+            )}
+          </ChartCard>
+        )}
+      </div>
     </section>
   );
 }

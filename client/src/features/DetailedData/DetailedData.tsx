@@ -1,5 +1,7 @@
 "use client";
 
+import PageHeader, { Skeleton } from "../../components/PageHeader";
+import SegmentedControl from "../../components/SegmentedControl";
 import Link from "next/link";
 import DetailedDashboard from "./DetailedDashboard";
 import { useProfile } from "../../context/useProfile";
@@ -14,31 +16,15 @@ function DetailedData() {
 
   return (
     <>
-      <section className="hero">
-        <h1>Platform details</h1>
-        <p className="hero-copy">
-          Review ratings, recent submissions, and solved problems for your selected profile.
-        </p>
-      </section>
-
-      {connected.length > 0 && <nav className="platform-tabs" aria-label="Platform details">
-        {connected.map(({ id, label }) => (
-          <button
-            key={id}
-            className={`tab-button ${activePlatform === id ? "active" : ""}`}
-            aria-pressed={activePlatform === id}
-            onClick={() => setActivePlatform(id)}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </nav>}
+      <PageHeader title="Platform details" subtitle="Review ratings, submissions and solved problems by profile.">
+        {connected.length > 0 && (
+          <SegmentedControl label="Platform" value={activePlatform}
+            options={connected.map(({ id, label }) => ({ value: id, label }))} onChange={setActivePlatform} />
+        )}
+      </PageHeader>
 
       {!ready ? (
-        <p className="status-panel" role="status">
-          Loading saved profiles…
-        </p>
+        <Skeleton label="Loading saved profiles" />
       ) : handle ? (
         <DetailedDashboard
           key={`${activePlatform}:${handle}`}

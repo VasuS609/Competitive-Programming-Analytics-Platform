@@ -1,3 +1,5 @@
+import { ArrowUpRight, ChartNoAxesCombined, ListChecks, RotateCcw } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 import Link from "next/link";
 import HomeProfiles from "../features/Dashboards/HomeProfiles";
 import "./home.css";
@@ -27,26 +29,20 @@ export default function HomePage() {
   return (
     <>
       <HomeProfiles>
-        <div className="home-intro">
-          <p className="home-kicker">Competitive programming analytics</p>
-          <h1 id="home-title">Track your practice.<br /><em>Make it count.</em></h1>
-          <p className="home-description">
-            Bring your Codeforces, LeetCode, and GitHub activity into one dashboard.
-            See what you solved, how often you practiced, and what to try next.
-          </p>
-          <a className="home-jump" href="#explore">Explore the dashboard <span aria-hidden="true">↓</span></a>
-        </div>
+        <PageHeader title="Practice overview" subtitle="Review your recent work across Codeforces, LeetCode and GitHub.">
+          <a className="text-link text-sm" href="#explore">Explore your workspace ↓</a>
+        </PageHeader>
       </HomeProfiles>
 
       <section className="home-explore" id="explore" aria-labelledby="explore-title">
         <h2 id="explore-title">Explore your workspace</h2>
         <div className="home-links">
           {sections.map(({ href, icon, label, description }) => (
-            <Link className="home-link" key={href} href={href}>
-              <span className={`home-icon home-icon-${icon}`} aria-hidden="true">
-                {icon === "progress" ? "▥" : icon === "details" ? "≡" : "↻"}
+            <Link className="analytics-card home-link" key={href} href={href}>
+              <span className="home-icon" aria-hidden="true">
+                {icon === "progress" ? <ChartNoAxesCombined /> : icon === "details" ? <ListChecks /> : <RotateCcw />}
               </span>
-              <span className="home-link-arrow" aria-hidden="true">↗</span>
+              <ArrowUpRight className="home-link-arrow" aria-hidden size={18} />
               <h3>{label}</h3>
               <p>{description}</p>
             </Link>

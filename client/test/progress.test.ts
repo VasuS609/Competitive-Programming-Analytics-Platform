@@ -54,3 +54,21 @@ test("truncated push history retains observations without implying full coverage
   }, "2026-01-03");
   assert.deepEqual(days.map(day => day.github), [3, undefined, 0]);
 });
+
+import { firstActive, observedStreak, plotRows } from "../src/features/Dashboards/progress/plotRows.ts";
+
+test("activity chart trims leading blanks and preserves partial weeks and unknown sources", () => {
+  const points = activityPoints({
+    codeforces: { from: "2026-01-01", counts: { "2026-01-03": 7, "2026-01-10": 3 }, unit: "submissions" },
+    github: { counts: { "2026-01-10": 4 }, unit: "pushes" },
+  }, "2026-01-11");
+  const history = firstActive(points, ["codeforces", "github"]);
+  const weeks = plotRows(history, ["codeforces", "github"], 0, history.length, true);
+  assert.deepEqual(weeks, [
+    { date: "2026-01-03", end: "2026-01-09", codeforces: 7, average: 1 },
+    { date: "2026-01-10", end: "2026-01-11", codeforces: 3, github: 4, average: 1 },
+  ]);
+  assert.equal(plotRows(history, ["codeforces"], 7, 1, false)[0].average, 3 / 7);
+  assert.equal(observedStreak(points, ["github"]), 1);
+  assert.equal(firstActive(points, ["leetcode"]).length, 0);
+});

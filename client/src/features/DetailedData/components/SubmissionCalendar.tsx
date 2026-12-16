@@ -1,3 +1,8 @@
+"use client";
+
+import ChartCard from "../../../components/ChartContainer";
+import { axis, grid, cursor } from "../../../components/chartStyle";
+import { ChartTooltip } from "../../../components/CustomTooltip";
 import type { ProfilePanelProps } from "../../../contracts";
 import {
   Legend,
@@ -21,22 +26,12 @@ function SubmissionCalendar({
   const { data: activity, loading, error } = usePlatformActivity(handle, platform, days);
   const data = activity?.daily || [];
 
-  if (loading) return <p className="text-sm text-ink/50">Loading {title} activity...</p>;
-  if (error)
-    return (
-      <p className="text-sm text-red-600">
-        Could not load {title} submissions: {error.message}
-      </p>
-    );
-  if (!data.length) return <p className="text-sm text-ink/50">No {title} submissions found.</p>;
-
-  const noActivity = data.every((day) => day.submissions === 0);
+  const noActivity = data.every(day => day.submissions === 0);
   return (
-    <section className="content-panel chart-panel">
-      <h3>
-        {title} activity, past {days} days
-      </h3>
-
+    <ChartCard title={title + " activity"} subtitle={"Past " + days + " days"}
+      loading={loading} emptyState={error ? (
+        <p role="alert" className="text-sm text-rose-800">Could not load {title} submissions: {error.message}</p>
+      ) : !data.length ? <p>No {title} activity found.</p> : null}>
       {platform === "github" && (
         <p>
           {data.filter((day) => day.submissions > 0).length} recorded push days ·{" "}
@@ -50,38 +45,38 @@ function SubmissionCalendar({
       {noActivity && <p>No recorded activity in the available dates.</p>}
       <ResponsiveContainer width="100%" height={240}>
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e0" />
-          <XAxis dataKey="date" stroke="#1f1f1f" fontSize={12} />
-          <YAxis allowDecimals={false} stroke="#1f1f1f" fontSize={12} />
-          <Tooltip />
+          <CartesianGrid {...grid} />
+          <XAxis {...axis} dataKey="date" minTickGap={18} />
+          <YAxis {...axis} allowDecimals={false} width={38} />
+          <Tooltip cursor={cursor} content={<ChartTooltip />} isAnimationActive={false} />
           <Legend />
           {(overview || platform === "github") && (
-            <Bar
+            <Bar isAnimationActive={false} maxBarSize={30}
               dataKey="submissions"
               name={platform === "github" ? "Public pushes" : "Submissions"}
-              fill="#2f80ed"
+              fill={"var(--" + platform + ")"}
               radius={[4, 4, 0, 0]}
             />
           )}
           {!overview && platform !== "github" && (
-            <Bar
+            <Bar isAnimationActive={false} maxBarSize={30}
               dataKey="acceptedSubmissions"
               name="Accepted"
-              fill="#899e20"
+              fill="#059669"
               radius={[4, 4, 0, 0]}
             />
           )}
           {!overview && platform !== "github" && (
-            <Bar
+            <Bar isAnimationActive={false} maxBarSize={30}
               dataKey="nonAcceptedSubmissions"
               name="Non-accepted"
-              fill="#e4572e"
+              fill="#e11d48"
               radius={[4, 4, 0, 0]}
             />
           )}
         </BarChart>
       </ResponsiveContainer>
-    </section>
+    </ChartCard>
   );
 }
 

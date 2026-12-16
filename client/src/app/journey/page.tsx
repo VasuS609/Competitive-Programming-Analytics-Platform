@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader, { Skeleton } from "../../components/PageHeader";
 import Link from "next/link";
 import JourneyTimeline from "../../components/JourneyTimeline";
 import { useProfile } from "../../context/useProfile";
@@ -13,9 +14,10 @@ export default function JourneyPage() {
     { id: "github" as const, ...useStats(handles.github, "github") },
   ].filter(row => handles[row.id]);
 
-  if (!ready) return <p role="status">Loading profiles…</p>;
+  if (!ready) return <Skeleton label="Loading profiles" />;
   return (
     <div className="journey-page">
+      <PageHeader title="Journey" subtitle="Follow your milestones across connected platforms." />
       {profiles.length ? <JourneyTimeline profiles={profiles} /> : (
         <p className="status-panel"><Link className="text-link" href="/#profiles">Add a profile</Link> to see your milestones.</p>
       )}

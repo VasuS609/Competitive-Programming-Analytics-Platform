@@ -1,9 +1,16 @@
+"use client";
+
+import { grid, axis, activeDot, cursor } from "../../../components/chartStyle";
+import ChartContainer from "../../../components/ChartContainer";
+import CustomTooltip from "../../../components/CustomTooltip";
+import EmptyState from "../../../components/EmptyState";
+import TrendBadge from "../../../components/TrendBadge";
 import type { PlatformSyncEvent, ProfilePanelProps, RatingPoint } from "../../../contracts";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   CartesianGrid,
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -57,30 +64,68 @@ function RatingChart({ handle, platform, title }: ProfilePanelProps) {
   const data = state.key === requestKey ? state.data : [];
   const error = state.key === requestKey ? state.error : null;
 
-  if (loading) return <p className="text-sm text-ink/50">Loading {title} rating...</p>;
-  if (error)
-    return (
-      <p className="text-sm text-red-600">
-        Could not load {title} rating: {error.message}
-      </p>
-    );
-  if (!data.length)
-    return <p className="text-sm text-ink/50">Rating history is not available for {title}.</p>;
+  const gradientId = useId();
+  const points = data.map(({ date, rating }, index) => ({
+    date,
+    rating,
+    delta: index ? rating - data[index - 1].rating : undefined,
+  }));
+  const lastChange = points.at(-1)?.delta;
+  const color = "var(--" + platform + ")";
 
   return (
-    <section className="content-panel chart-panel">
-      <h3>{title} rating history</h3>
-
+    <ChartContainer
+      title={title + " rating history"}
+      subtitle="Rating after each contest"
+      actions={lastChange != null && <TrendBadge delta={lastChange} label="last contest" />}
+      loading={loading}
+      emptyState={error ? (
+        <p role="alert" className="text-sm text-rose-800">
+          Could not load {title} rating: {error.message}
+        </p>
+      ) : !points.length ? (
+        <EmptyState
+          message="Your rating history will appear here after a rated contest."
+          href={platform === "codeforces" ? "https://codeforces.com/contests" : "https://leetcode.com/contest/"}
+          action="Browse contests"
+        />
+      ) : null}
+    >
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e0" />
-          <XAxis dataKey="date" stroke="#1f1f1f" fontSize={12} />
-          <YAxis stroke="#1f1f1f" fontSize={12} />
-          <Tooltip />
-          <Line type="monotone" dataKey="rating" stroke="#e4572e" strokeWidth={3} dot={false} />
-        </LineChart>
+        <AreaChart data={points} margin={{ top: 10, right: 14, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid {...grid} />
+          <XAxis {...axis} dataKey="date" tickMargin={10} minTickGap={24} />
+          <YAxis {...axis} width={44} domain={["auto", "auto"]} allowDecimals={false} />
+          <Tooltip
+            isAnimationActive={false}
+            cursor={cursor}
+            content={({ active, payload }) => {
+              const point = payload?.[0]?.payload;
+              return active && point ? (
+                <CustomTooltip label={point.date} name="Rating" value={point.rating} delta={point.delta} />
+              ) : null;
+            }}
+          />
+          <Area
+            type="monotone"
+            dataKey="rating"
+            stroke={color}
+            strokeWidth={2.5}
+            fillOpacity={1}
+            fill={"url(#" + gradientId + ")"}
+            dot={points.length === 1 ? { r: 4 } : false}
+            activeDot={activeDot}
+            isAnimationActive={false}
+          />
+        </AreaChart>
       </ResponsiveContainer>
-    </section>
+    </ChartContainer>
   );
 }
 
