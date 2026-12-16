@@ -24,17 +24,21 @@ type FetchJsonOptions = RequestInit & {
 export async function fetchRatingHistory(handle: string) {
   const options: FetchJsonOptions = {
     validate(value: unknown) {
+      
       if (!isRecord(value) || value.status !== 'OK' || !Array.isArray(value.result)) {
+
         const comment = isRecord(value) && typeof value.comment === 'string' ? value.comment : undefined;
         throw Object.assign(new Error(comment || 'Codeforces API Error'), { status: 502 });
+      
       }
+
     },
   };
 
  // Example: Fetching user info
   const body = await typedFetchJson<CodeforcesRatingResponse>(
-    `https://codeforces.com{encodeURIComponent(handle)}`,
-    options
+   `https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`
+   options
   );
 
   return body.result.map((contest: RatingContest) => ({

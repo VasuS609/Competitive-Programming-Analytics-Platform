@@ -50,7 +50,8 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
       contest: { name: string; phase: string };
       problems: { index: string; name: string }[];
     };
-  }>("https://codeforces.com/api/contest.standings?from=1&count=1&contestId=" + contest.id);
+  }>(`https://codeforces.com/api/contest.standings?from=1&count=1&contestId=${contest.id}`);
+
   if (standings.status !== "OK") throw new Error("Contest standings unavailable");
   contest.name = standings.result.contest.name;
   if (standings.result.contest.phase !== "FINISHED")
@@ -63,12 +64,15 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
   const entries = submissions.filter((s) => String(s.problem?.contestId) === contest.id);
   const problems = standings.result.problems.map(({ index, name }) => {
     const attempts = entries.filter((s) => s.problem?.index === index);
+
     return {
       name: index + ". " + name,
-      url: "https://codeforces.com/contest/" + contest.id + "/problem/" + index,
+
+      url: `https://codeforces.com/contest/${contest.id}/problem/${index}`,
       attempted: attempts.some((s) => s.author?.participantType === "CONTESTANT"),
       solved: attempts.some((s) => s.verdict === "OK"),
     };
+
   });
   return {
     contests,
@@ -92,11 +96,15 @@ type Standing = {
 
 async function leetcode(handle: string, selected: string): Promise<Result> {
   const info = await fetchContestInfo(handle);
+
+
   if (!Array.isArray(info?.userContestRankingHistory))
     throw new Error("LeetCode contest attendance unavailable");
+
   const history = (info.userContestRankingHistory as LCHistory[])
     .filter((row) => row.attended)
     .sort((a, b) => b.contest.startTime - a.contest.startTime);
+
   const contests = history.map(({ contest }) => ({
     id: contest.title
       .toLowerCase()
@@ -104,6 +112,7 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
       .replace(/-$/, ""),
     name: contest.title,
   }));
+
   const index = Math.max(
     0,
     contests.findIndex((c) => c.id === selected),
@@ -116,11 +125,7 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
   let ranking: Standing;
   try {
     ranking = await fetchJson<Standing>(
-      "https://leetcode.com/contest/api/ranking/" +
-        contest.id +
-        "/?pagination=" +
-        page +
-        "&region=global",
+      "https://leetcode.com/contest/api/ranking/" +contest.id +"/?pagination=" + page +"&region=global",
     );
   } catch {
     return {
@@ -147,7 +152,9 @@ async function leetcode(handle: string, selected: string): Promise<Result> {
   } = await getLCStats(handle);
   const knownSolved = new Set(stats.problems.map((p) => p.id));
   const contestEnd = entry.contest.startTime + 90 * 60;
+  
   const problems = ranking.questions.map((question) => ({
+
     name: question.title,
     url: "https://leetcode.com/problems/" + question.title_slug + "/",
     solved: !!results[question.question_id] || knownSolved.has(question.title_slug),
