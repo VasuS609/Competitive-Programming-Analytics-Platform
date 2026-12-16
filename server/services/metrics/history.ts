@@ -15,6 +15,7 @@ export type History = {
 };
 
 async function codeforcesHistory(handle: string, today: string): Promise<History> {
+
   const rows: CodeforcesSubmission[] = await fetchSubmissions(handle);
   const counts: History["counts"] = {};
 
@@ -26,15 +27,19 @@ async function codeforcesHistory(handle: string, today: string): Promise<History
   const solves = [...getFirstSolves(rows).values()]
     .filter(row => safeDay(row.creationTimeSeconds) === today)
     .map(({ problem }) => ({ name: problem?.name ?? "Untitled", rating: problem?.rating }));
-  return { counts, solves, unit: "submissions" };
+  
+    return { counts, solves, unit: "submissions" };
 }
 
 const cache = createTtlCache<History>({ shouldCache: result => !result.note });
 
 export function getHistory(platform: Platform, handle: string, authorized: boolean) {
+
   const today = new Date().toISOString().slice(0, 10);
   const token = platform === "github" && authorized ? process.env.GITHUB_TOKEN?.trim() : undefined;
+
   const key = [platform, handle.toLowerCase(), today, Boolean(token)].join(":");
+  
   return cache.get(key, () => {
     if (platform === "github") return githubHistory(handle, token);
     if (platform === "leetcode") return leetcodeHistory(handle, today);

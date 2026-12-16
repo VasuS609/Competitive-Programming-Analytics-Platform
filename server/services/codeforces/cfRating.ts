@@ -31,10 +31,11 @@ export async function fetchRatingHistory(handle: string) {
     },
   };
 
-  const body = (await typedFetchJson(
+ // Example: Fetching user info
+  const body = await typedFetchJson<CodeforcesRatingResponse>(
     `https://codeforces.com{encodeURIComponent(handle)}`,
-    options as RequestInit
-  )) as unknown as CodeforcesRatingResponse;
+    options
+  );
 
   return body.result.map((contest: RatingContest) => ({
     contestId: contest.contestId,

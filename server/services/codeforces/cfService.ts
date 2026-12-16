@@ -4,7 +4,7 @@ import { createTtlCache } from "../../utils/ttlCache";
 import { fetchJson } from "../../utils/httpClient";
 import type { CodeforcesSubmission } from "../../types";
 import { isRecord } from "../../types";
-const { safeDay } = require("../../utils/dates");
+import { safeDate } from "../../utils/dates";
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
 
@@ -16,13 +16,16 @@ type CFResponse<T> = { status: string; result: T[]; comment?: string };
 type CFProfile = { handle: string; rank?: string; rating?: number };
 
 function validateCFResponse(body: unknown): void {
+
   if (!isRecord(body) || body.status !== "OK" || !Array.isArray(body.result)) {
-    const comment = isRecord(body) && typeof body.comment === "string" ? body.comment : undefined;
+    const comment = (isRecord(body) && typeof body.comment === "string") ? body.comment : undefined;
     throw Object.assign(new Error(comment || "Codeforces API error"), { status: 502 });
   }
+
 }
 
 async function fetchCFJson<T>(url: string): Promise<CFResponse<T>> {
+
   return fetchJson<CFResponse<T>>(url, { validate: validateCFResponse });
 }
 
@@ -31,7 +34,7 @@ function buildSolveActivity(firstSolves: Map<string, CodeforcesSubmission>) {
   const daily: Record<string, number> = {};
 
   for (const submission of firstSolves.values()) {
-    const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
+    const date = safeDate(submission.creationTimeSeconds ?? Number.NaN);
     if (!date) continue;
     daily[date] = (daily[date] || 0) + 1;
   }
@@ -70,7 +73,10 @@ async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
   const { submissions, profile } = await getRawData(handle, opts);
   const firstSolves = getFirstSolves(submissions);
 
-  const problems = Array.from(firstSolves, solvedProblem).sort(
+  const problems = Array.from(
+    firstSolves,
+    solvedProblem)
+    .sort(
     (a, b) => (b.solvedAt ?? "").localeCompare(a.solvedAt ?? "") || a.name.localeCompare(b.name),
   );
 

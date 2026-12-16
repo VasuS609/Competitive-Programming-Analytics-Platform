@@ -4,14 +4,13 @@ import { safeDate } from "../../utils/dates";
 
 
 export function problemKey({problem, contestId} : CodeforcesSubmission) {
-  if(!problem?.index) return null;
-  if(!problem?.contestId) return null;
+  if(!problem || !problem.index || !problem.contestId) return null;
 
-  const contest = problem.contestId ?? contestId;
+  const contest = problem.contestId;
 
-  if(contest !== null) return `${problem.contestId}:${problem.index}`;
+  if(contest !== null) return `${problem.contestId}-${problem.index}`;
 
-  return problem.problemsetName ? `set:${problem.problemsetName}:${problem.index}` : null;
+  return problem.problemsetName ? `set:${problem.problemsetName}-${problem.index}` : null;
 
 }
 
@@ -28,7 +27,7 @@ export function problemUrl({problem, contestId} : CodeforcesSubmission) {
 
 //nothing more than finding min timestamp of ok in hash map
 
-export function firstSolves(submissions : CodeforcesSubmission[]){
+export function getFirstSolves(submissions : CodeforcesSubmission[]){
   const first = new Map<string, CodeforcesSubmission>();
 
   for(const submission of submissions){

@@ -17,6 +17,7 @@ type DailyActivity = Record<string, ActivityCounts>;
 
 function createActivity(days: number, daily: DailyActivity, acceptedAvailable = false) {
   const dates: string[] = getLastNDates(days);
+
   const rows = dates.map((date) => ({
     date,
     submissions: daily[date]?.submissions || 0,
@@ -27,9 +28,11 @@ function createActivity(days: number, daily: DailyActivity, acceptedAvailable = 
     nonAcceptedSubmissions: acceptedAvailable ? daily[date]?.nonAcceptedSubmissions || 0 : null,
     nonAcceptedByTag: acceptedAvailable ? daily[date]?.nonAcceptedByTag || {} : null,
   }));
+
   const acceptedProblemIds = rows.flatMap((row) => daily[row.date]?.acceptedProblemIds || []);
 
   return {
+
     range: { days, from: dates[0], to: dates[dates.length - 1] },
     totals: {
       submissions: rows.reduce((sum, row) => sum + row.submissions, 0),
@@ -42,6 +45,7 @@ function createActivity(days: number, daily: DailyActivity, acceptedAvailable = 
         : null,
     },
     daily: rows,
+
   };
 }
 
@@ -50,8 +54,10 @@ async function getCodeforcesActivity(handle: string, days = 7) {
   const daily: DailyActivity = {};
 
   submissions.forEach((submission) => {
+
     const problem = submission.problem;
     if (!problem || !submission.creationTimeSeconds) return;
+    
     const verdict = classifyVerdict(submission.verdict);
     if (verdict === "ignored") return;
 

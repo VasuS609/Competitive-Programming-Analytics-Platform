@@ -22,7 +22,7 @@ function landmark(n: number): boolean {
 
 function codeforcesJourney(
   submissions: CodeforcesSubmission[],
-  firstSolves: Map<string, CodeforcesSubmission>,
+  getFirstSolves: Map<string, CodeforcesSubmission>,
 ): JourneyEvent[] {
   const events: JourneyEvent[] = [];
   let earliest: CodeforcesSubmission | null = null;
@@ -33,7 +33,7 @@ function codeforcesJourney(
     )
       earliest = row;
   }
-  const solves = [...firstSolves.values()]
+  const solves = [...getFirstSolves.values()]
     .filter(
       (
         row,
