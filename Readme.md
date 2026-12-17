@@ -25,6 +25,16 @@ Copy `server/.env.example` to `server/.env` or `client/.env.example` to `client/
 
 ## Deploy
 
+### Vercel
+
+Import the Git repository as one Vercel project. Keep the Root Directory at `./`, leave install, build and output overrides off, and keep system environment variables exposed so both services receive `VERCEL=1`. The root [vercel.json](./vercel.json) uses [Vercel Services](https://vercel.com/docs/services) to install each service from its own lockfile and route `/api` and its subpaths to Express. Next.js handles all other paths.
+
+Public profiles require no environment variables. Leave `API_ORIGIN`, `NEXT_PUBLIC_API_URL`, `CLIENT_ORIGIN` and `PORT` unset. After deployment, open `/api/health` on the site and check for `{"status":"ok"}`.
+
+API caches, rate limits and observed solve history are local to each running instance. They can reset on cold starts. Saved profiles and daily plans remain in the browser.
+
+### Other hosting
+
 To run both services on one host, install and build from the repository root.
 
 ```sh

@@ -29,3 +29,4 @@ dist-ssr
 client/.next/
 client/next-env.d.ts
 *.tsbuildinfo
+.vercel/

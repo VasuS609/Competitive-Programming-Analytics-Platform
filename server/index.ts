@@ -12,7 +12,8 @@ const app = express();
 const PORT = Number(process.env.PORT || 5000);
 
 const IS_PROD = process.env.NODE_ENV === "production";
-const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+const onVercel = process.env.VERCEL === "1";
+const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS || (onVercel ? 1 : 0));
 if (!Number.isSafeInteger(trustedProxyHops) || trustedProxyHops < 0) {
   throw new Error("TRUST_PROXY_HOPS must be a nonnegative integer");
 }
@@ -27,6 +28,8 @@ let allowedOrigins: string[];
 
 if (origins.length) {
   allowedOrigins = origins;
+} else if (onVercel) {
+  allowedOrigins = [];
 } else if (IS_PROD) {
   console.error(
     "[startup] CLIENT_ORIGIN is not set. Set it to the allowed client URL(s) before running in production.",
@@ -37,14 +40,15 @@ if (origins.length) {
   allowedOrigins = ["http://localhost:5173"];
 }
 
-app.use(
-  cors({
-    origin(origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) {
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-      callback(Object.assign(new Error("Origin is not allowed"), { status: 403 }));
-    },
-  }),
-);
+const allowOrigin = cors({ origin: true });
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const origin = req.get("origin");
+  const sameDeployment = onVercel && origin === `https://${req.get("host")}`;
+  if (!origin || sameDeployment || allowedOrigins.includes(origin)) {
+    return allowOrigin(req, res, next);
+  }
+  next(Object.assign(new Error("Origin is not allowed"), { status: 403 }));
+});
 
 app.get("/api/health", (_req: Request, res: Response) => res.json({ status: "ok" }));
 

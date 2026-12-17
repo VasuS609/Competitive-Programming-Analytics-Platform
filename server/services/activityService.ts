@@ -7,15 +7,19 @@ import type { CodeforcesSubmission } from "../types";
 
 type ActivityCounts = {
   submissions: number;
-  acceptedSubmissions?: number;
-  acceptedProblemIds?: string[];
-  nonAcceptedSubmissions?: number;
-  nonAcceptedByTag?: Record<string, number>;
+  acceptedSubmissions ?: number;
+  acceptedProblemIds ?: string[];
+  nonAcceptedSubmissions ?: number;
+  nonAcceptedByTag ?: Record<string, number>;
 };
 
-type DailyActivity = Record<string, ActivityCounts>;
+type DailyActivity = Record<string, ActivityCounts>
 
-function createActivity(days: number, daily: DailyActivity, acceptedAvailable = false) {
+function createActivity(
+  days : number,
+  daily : DailyActivity,
+  acceptedAvailable = false
+) {
   const dates: string[] = getLastNDates(days);
 
   const rows = dates.map((date) => ({

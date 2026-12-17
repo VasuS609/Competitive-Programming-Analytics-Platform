@@ -1,18 +1,28 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import PageHeader, { Chip, Skeleton } from "../../components/PageHeader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { request } from "../../api";
 import { useProfile } from "../../context/useProfile";
 
+const contestDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function formatDate(date: string) {
+  return contestDate.format(new Date(date + "T00:00:00Z"));
+}
+
 type Result = {
-  contests: { id: string; name: string }[];
+  contests: { id: string; name: string; date?: string | null }[];
   selected?: string;
   problems: { name: string; url: string; attempted: boolean }[];
   solved?: number;
   total?: number;
   note?: string;
+  unverified?: boolean;
   contestScore?: { solved: number; total: number };
 };
 
@@ -42,6 +52,7 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
 
   const currentResult = result?.key === key ? result : undefined;
   const data = currentResult?.data;
+  const selected = data?.contests.find(row => row.id === data.selected);
 
   return (
     <section className="analytics-card contest-panel">
@@ -60,11 +71,11 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
         <>
           {data.contests.length ? (
             <label>
-              Participated contest{" "}
+              Contest
               <select className="data-select" value={data.selected} onChange={(e) => setContest(e.target.value)}>
                 {data.contests.map((contest) => (
                   <option key={contest.id} value={contest.id}>
-                    {contest.name}
+                    {contest.name}{contest.date && " · " + formatDate(contest.date)}
                   </option>
                 ))}
               </select>
@@ -73,6 +84,17 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
             <p>No attended contests found.</p>
           )}
 
+          {selected && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold text-slate-900">{selected.name}</h3>
+              {selected.date && (
+                <Chip>
+                  <CalendarDays size={14} aria-hidden />
+                  <time dateTime={selected.date}>{formatDate(selected.date)}</time>
+                </Chip>
+              )}
+            </div>
+          )}
           {data.total != null && (
             <p>
               <progress aria-label="Problems solved" max={data.total} value={data.solved} />{" "}
@@ -80,7 +102,7 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
             </p>
           )}
 
-          {data.contestScore && (
+          {data.contestScore && data.solved !== data.contestScore.solved && (
             <p>{data.contestScore.solved} of {data.contestScore.total} solved during the contest.</p>
           )}
           {data.note && <p>{data.note}</p>}
@@ -90,14 +112,21 @@ function ContestQueue({ platform, handle }: { platform: string; handle: string }
             </a>
           )}
 
-          <ul>
-            {data.problems.map((problem) => (
-              <li key={problem.url}>
-                <a className="text-link" href={problem.url}>{problem.name}</a>
-                <Chip>{problem.attempted ? "Retry" : "Next problem"}</Chip>
-              </li>
-            ))}
-          </ul>
+          {data.problems.length > 0 && (
+            <div>
+              <h3 className="mb-2 font-semibold text-slate-900">
+                {data.unverified ? "Suggested practice" : "Up next"}
+              </h3>
+              <ul>
+                {data.problems.map(problem => (
+                  <li key={problem.url}>
+                    <a className="text-link" href={problem.url}>{problem.name}</a>
+                    <Chip>{data.unverified ? "Suggested" : problem.attempted ? "Retry" : "Next problem"}</Chip>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {data.total != null && !data.problems.length && (
             <p>No recommended problems left for this contest.</p>

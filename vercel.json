@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "client",
+      "framework": "nextjs",
+      "installCommand": "npm ci --include=dev"
+    },
+    "api": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "index.ts",
+      "installCommand": "npm ci --include=dev"
+    }
+  },
+  "rewrites": [
+    { "source": "/api", "destination": { "service": "api" } },
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}
