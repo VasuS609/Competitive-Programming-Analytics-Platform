@@ -29,7 +29,7 @@ Basic local use needs no credentials. Optional server and client settings are do
 
 Import the repository with the [Services framework preset](https://vercel.com/docs/services) and keep the Root Directory at `./`. Leave the install, build and output overrides disabled. Keep Vercel system environment variables exposed so both services receive `VERCEL=1`.
 
-The root [vercel.json](./vercel.json) routes `/api` and its subpaths to Express. Next.js serves the dashboard. The client build uses Webpack to avoid a suspected Turbopack panic after prerendering. Local development still uses Turbopack.
+The root [vercel.json](./vercel.json) routes `/api` and its subpaths to Express. On Vercel, Next.js exports the dashboard as static files in `client/out`. Production builds use Webpack. Local development uses Turbopack and proxies API calls to Express.
 
 Public profiles need no credentials. Leave `API_ORIGIN`, `NEXT_PUBLIC_API_URL`, `CLIENT_ORIGIN` and `PORT` unset for this setup. After deployment, check that `/api/health` returns `{"status":"ok"}` and open `/progress` directly to verify page routing.
 
