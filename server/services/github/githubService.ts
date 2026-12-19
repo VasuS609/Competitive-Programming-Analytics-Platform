@@ -1,6 +1,9 @@
+import type { GithubProfile, GithubRepository, GithubStats, GithubEvent, PushHistory } from "../../types"; 
+
 import type { RefreshOptions } from "../../utils/ttlCache";
 import { createTtlCache } from "../../utils/ttlCache";
 import { isRecord } from "../../types";
+
 const { fetchJson } = require("../../utils/httpClient");
 const { getLastNDates, toUTCDateString } = require("../../utils/dates");
 
@@ -14,44 +17,7 @@ const GITHUB_HEADERS = {
 };
 
 const { handleKey } = require("../../utils/helpers");
-type GithubRepository = {
-  id: number;
-  name: string;
-  full_name?: string;
-  html_url?: string;
-  description?: string | null;
-  language?: string | null;
-  stargazers_count?: number;
-  forks_count?: number;
-  updated_at?: string;
-  created_at?: string;
-};
-type GithubProfile = {
-  login?: string;
-  name?: string | null;
-  avatar_url?: string;
-  bio?: string | null;
-  followers?: number;
-  following?: number;
-  public_repos?: number;
-  created_at?: string;
-};
-type GithubEvent = { id?: string | number; created_at: string; type: string };
-type PushHistory = { counts: Record<string, number>; from: string };
-type GithubStats = {
-  journey: unknown[];
-  username: string;
-  handle: string;
-  name: string;
-  avatar?: string;
-  bio?: string | null;
-  followers: number;
-  following: number;
-  publicRepos: number;
-  repositories: Array<Record<string, unknown>>;
-  totalPushes: number;
-  pushesByDay: Record<string, number>;
-};
+
 const statsCache = createTtlCache<GithubStats>();
 const pushCache = createTtlCache<PushHistory>();
 const MAX_EVENT_PAGES = 3;
@@ -61,16 +27,23 @@ async function fetchGithub(path: string): Promise<unknown> {
 }
 
 async function fetchRepositories(userPath: string): Promise<GithubRepository[]> {
+
   const repositories = new Map<number, GithubRepository>();
+
   for (let page = 1; ; page += 1) {
     const suffix = page === 1 ? "" : `&page=${page}`;
+
     const response = await fetchGithub(`${userPath}/repos?per_page=100&sort=updated${suffix}`);
+    
     if (!Array.isArray(response)) throw new Error("Invalid GitHub repositories response");
+
     const previousSize = repositories.size;
+
     for (const row of response) {
       if (!isRecord(row) || typeof row.id !== "number" || typeof row.name !== "string") continue;
       repositories.set(row.id, row as unknown as GithubRepository);
     }
+
     if (response.length < 100 || repositories.size === previousSize)
       return [...repositories.values()];
   }
@@ -78,8 +51,10 @@ async function fetchRepositories(userPath: string): Promise<GithubRepository[]> 
 
 function getGithubPushHistory(handle: string, options?: RefreshOptions): Promise<PushHistory> {
   return pushCache.get(
+
     handleKey(handle),
     async () => {
+
       const counts: Record<string, number> = {};
       const seen = new Set<string | number>();
       let oldestEvent: string | null = null;
@@ -111,13 +86,16 @@ function getGithubPushHistory(handle: string, options?: RefreshOptions): Promise
 
         if (response.length < 100) break;
       }
+
       let from = getLastNDates(30)[0] ?? "";
+
       if (eventCount >= MAX_EVENT_PAGES * 100 && oldestEvent) {
         const afterOldest = new Date(oldestEvent + "T00:00:00Z");
         afterOldest.setUTCDate(afterOldest.getUTCDate() + 1);
         const nextDay = toUTCDateString(afterOldest);
         if (nextDay && nextDay > from) from = nextDay;
       }
+      
       return { counts, from };
     },
     options,

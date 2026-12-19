@@ -4,10 +4,12 @@ import { fetchSubmissions } from "./cfTotalAccepted";
 
 export function countSubmissions(rows: CodeforcesSubmission[]) {
   const counts: Record<string, number> = {};
+
   for (const row of rows) {
     const day = safeDay(row.creationTimeSeconds);
     if (day) counts[day] = (counts[day] ?? 0) + 1;
   }
+  
   return counts;
 }
 

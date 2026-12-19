@@ -31,11 +31,8 @@ function createActivity(
       submissions : day?.submissions ?? 0,
 
       acceptedSubmissions : acceptedAvailable ? day?.acceptedSubmissions ?? 0 : null,
-
       acceptedProblems : acceptedAvailable ? new Set(day?.acceptedProblemIds ?? []).size : null,
-
       nonAcceptedSubmissions : acceptedAvailable ? day?.nonAcceptedSubmissions ?? 0 : null,
-
       nonAcceptedByTag : acceptedAvailable ? day?.nonAcceptedByTag ?? {} : null
     };
   });
@@ -51,11 +48,8 @@ function createActivity(
 
     totals: {
       submissions : rows.reduce((sum, row) => sum + row.submissions, 0),
-
       acceptedSubmissions : acceptedAvailable ? rows.reduce((sum, row) => sum + (row.acceptedSubmissions ?? 0), 0) : null,
-
       acceptedProblems : acceptedAvailable ? new Set(acceptedProblemIds).size : null,
-
       nonAcceptedSubmissions : acceptedAvailable ? rows.reduce((sum, row) => sum + (row.nonAcceptedSubmissions ?? 0), 0) : null
     },
 
@@ -75,11 +69,8 @@ async function getCodeforcesActivity(handle : string, days = 7){
 
     const row : ActivityCounts = (daily[date] ??= {submissions : 0});
     row.submissions++;
-
     if(!submission.verdict) continue;
-
     const verdict = classifyVerdict(submission.verdict);
-
     if(verdict === "accepted"){
       row.acceptedSubmissions = (row.acceptedSubmissions ?? 0) + 1;
 
@@ -122,26 +113,18 @@ async function getLeetcodeActivity(handle : string, days = 7){
   const verdicts = new Map<string, boolean[]>();
 
   for(const submission of stats.recentSubmissionList ?? []){
-
     const date = safeDay(submission.timestamp);
-
     if(!date || !submission.statusDisplay) continue;
-
     const day = verdicts.get(date) ?? [];
-
     day.push(submission.statusDisplay === "Accepted");
-
     verdicts.set(date, day);
   }
 
   for(const row of activity.daily){
 
     const recorded = verdicts.get(row.date);
-
     if((recorded?.length ?? 0) !== row.submissions) continue;
-
     row.acceptedSubmissions = (recorded ?? []).filter(Boolean).length;
-
     row.nonAcceptedSubmissions = row.submissions - row.acceptedSubmissions;
   }
 

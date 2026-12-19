@@ -53,9 +53,11 @@ function getPlatformService(
   platform: string,
   type: keyof PlatformServices[Platform],
 ): Service | undefined {
+
   return Object.hasOwn(PLATFORM_REGISTRY, platform)
     ? PLATFORM_REGISTRY[platform as Platform][type]
     : undefined;
+    
 }
 
 function getSupportedPlatforms() {

@@ -14,17 +14,22 @@ export function fetchSubmissions(
   handle: string,
   options?: RefreshOptions,
 ): Promise<CodeforcesSubmission[]> {
+
   return cache.get(
+
     handleKey(handle),
+
     async () => {
       const seen = new Set<number>();
       const submissions: CodeforcesSubmission[] = [];
+
       for (let from = 1; ; from += PAGE_SIZE) {
         const rows = await fetchCFList(
           `user.status?handle=${encodeURIComponent(handle)}&from=${from}&count=${PAGE_SIZE}`,
           isCodeforcesSubmission,
         );
         const start = submissions.length;
+
         for (const row of rows) {
           if (row.id != null) {
             if (seen.has(row.id)) continue;
@@ -33,6 +38,7 @@ export function fetchSubmissions(
           submissions.push(row);
         }
         if (rows.length < PAGE_SIZE) break;
+
         if (submissions.length === start) {
           throw Object.assign(new Error("Codeforces did not advance submission pagination"), {
             status: 502,
@@ -47,6 +53,7 @@ export function fetchSubmissions(
 
 export async function getCFAcceptedSubmissions(handle: string, days = 7, opts: RefreshOptions = {}) {
   const dates = new Set(getLastNDates(days));
+
   return (await fetchSubmissions(handle, opts))
     .filter((submission) => {
       const date = safeDay(submission.creationTimeSeconds);

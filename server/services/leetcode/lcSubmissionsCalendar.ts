@@ -6,6 +6,7 @@ function countLeetcodeSubmissions(calendar: unknown): Record<string, number> {
   const parsed: unknown = typeof calendar === "string" ? JSON.parse(calendar || "{}") : calendar;
   const entries = isRecord(parsed) ? parsed : {};
   const counts: Record<string, number> = {};
+
   for (const [timestamp, value] of Object.entries(entries || {})) {
     const date = safeDay(Number(timestamp));
     const count = Number(value);
@@ -13,6 +14,8 @@ function countLeetcodeSubmissions(calendar: unknown): Record<string, number> {
       counts[date] = (counts[date] || 0) + count;
     }
   }
+
+
   return counts;
 }
 
@@ -25,3 +28,4 @@ async function getLeetcodeSubmissionCalendar(handle: string, days = 7) {
 }
 
 module.exports = { countLeetcodeSubmissions, getLeetcodeSubmissionCalendar };
+

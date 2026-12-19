@@ -4,43 +4,14 @@ import { withLCClient } from "./lcClient";
 import { fetchRecentAccepted, type RecentSubmission } from "./lcRecent";
 import { solvedCounts } from "./lcCounts";
 import { errorDetails, isRecord } from "../../types";
+
+import type { LeetCodeStats, ContestInfo, ContestHistory, MatchedUser } from "../../types";
+
 const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
 const { safeDay } = require("../../utils/dates");
 
 const { leetcodeJourney } = require("../journey");
 
-type ContestHistory = { attended: boolean; rating: number; contest?: { startTime?: number } };
-type ContestInfo = {
-  userContestRanking?: { rating?: number | string; globalRanking?: number };
-  userContestRankingHistory?: ContestHistory[];
-};
-type MatchedUser = {
-  submitStats?: { acSubmissionNum?: Array<{ difficulty: string; count: number }> };
-  submissionCalendar?: unknown;
-  profile?: { ranking?: number };
-};
-type LeetCodeStats = {
-  handle: string;
-  totalSolved: number | null;
-  problemSolved: number | null;
-  easySolved: number | null;
-  mediumSolved: number | null;
-  hardSolved: number | null;
-  rank: number | null;
-  globalRank: number | null;
-  contestGlobalRank: number | null;
-  rating: number | null;
-  currentRating: number | null;
-  ratingHistory: Array<{ date: string; rating: number }>;
-  journey: unknown[];
-  submissionCalendar: Record<string, unknown> | null;
-  availability: { solved: boolean; contest: boolean; calendar: boolean };
-  problems: Array<{ id: string; difficulty: string | null; [key: string]: unknown }>;
-  recentSubmissions: RecentSubmission[];
-  recentSubmissionsAvailable: boolean;
-  recentSubmissionList: RecentSubmission[];
-  fetchedAt: string;
-};
 
 const { handleKey } = require("../../utils/helpers");
 const statsCache = createTtlCache<LeetCodeStats>({

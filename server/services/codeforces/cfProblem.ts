@@ -32,6 +32,7 @@ export function getFirstSolves(submissions: CodeforcesSubmission[]) {
 
 export function solvedProblem([id, submission]: [string, CodeforcesSubmission]) {
   const { problem } = submission;
+
   return {
     id,
     name: problem?.name || id,
@@ -41,6 +42,7 @@ export function solvedProblem([id, submission]: [string, CodeforcesSubmission]) 
     tags: problem?.tags ?? [],
     url: problemUrl(submission),
   };
+  
 }
 
 export function toSubmission(submission: CodeforcesSubmission) {

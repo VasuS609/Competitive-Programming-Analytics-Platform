@@ -33,6 +33,80 @@ export type CodeforcesSubmission = {
   programmingLanguage?: string;
 };
 
+
+export type GithubRepository = {
+  id: number;
+  name: string;
+  full_name?: string;
+  html_url?: string;
+  description?: string | null;
+  language?: string | null;
+  stargazers_count?: number;
+  forks_count?: number;
+  updated_at?: string;
+  created_at?: string;
+};
+export type GithubProfile = {
+  login?: string;
+  name?: string | null;
+  avatar_url?: string;
+  bio?: string | null;
+  followers?: number;
+  following?: number;
+  public_repos?: number;
+  created_at?: string;
+};
+export type GithubEvent = { id?: string | number; created_at: string; type: string };
+export type PushHistory = { counts: Record<string, number>; from: string };
+export type GithubStats = {
+  journey: unknown[];
+  username: string;
+  handle: string;
+  name: string;
+  avatar?: string;
+  bio?: string | null;
+  followers: number;
+  following: number;
+  publicRepos: number;
+  repositories: Array<Record<string, unknown>>;
+  totalPushes: number;
+  pushesByDay: Record<string, number>;
+};
+
+
+export type ContestHistory = { attended: boolean; rating: number; contest?: { startTime?: number } };
+export type ContestInfo = {
+  userContestRanking?: { rating?: number | string; globalRanking?: number };
+  userContestRankingHistory?: ContestHistory[];
+};
+export type MatchedUser = {
+  submitStats?: { acSubmissionNum?: Array<{ difficulty: string; count: number }> };
+  submissionCalendar?: unknown;
+  profile?: { ranking?: number };
+};
+export type LeetCodeStats = {
+  handle: string;
+  totalSolved: number | null;
+  problemSolved: number | null;
+  easySolved: number | null;
+  mediumSolved: number | null;
+  hardSolved: number | null;
+  rank: number | null;
+  globalRank: number | null;
+  contestGlobalRank: number | null;
+  rating: number | null;
+  currentRating: number | null;
+  ratingHistory: Array<{ date: string; rating: number }>;
+  journey: unknown[];
+  submissionCalendar: Record<string, unknown> | null;
+  availability: { solved: boolean; contest: boolean; calendar: boolean };
+  problems: Array<{ id: string; difficulty: string | null; [key: string]: unknown }>;
+  recentSubmissions: LeetCodeSubmission[];
+  recentSubmissionsAvailable: boolean;
+  recentSubmissionList: LeetCodeSubmission[];
+  fetchedAt: string;
+};
+
 export function isCodeforcesSubmission(value: unknown): value is CodeforcesSubmission {
   if (
     !isRecord(value) ||

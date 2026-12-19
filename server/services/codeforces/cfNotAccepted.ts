@@ -10,12 +10,14 @@ async function getCFNotAcceptedSubmissions(handle: string, days = 7) {
   return (await fetchSubmissions(handle))
     .filter((submission: CodeforcesSubmission) => {
       const date = safeDay(submission.creationTimeSeconds ?? Number.NaN);
+
       return Boolean(
         submission.problem &&
           classifyVerdict(submission.verdict) === "notAccepted" &&
           date &&
           dates.has(date),
       );
+      
     })
     .map(toSubmission);
 }
