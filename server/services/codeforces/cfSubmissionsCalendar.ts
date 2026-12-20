@@ -13,6 +13,7 @@ export function countSubmissions(rows: CodeforcesSubmission[]) {
   return counts;
 }
 
+
 export async function getCodeforcesSubmissionCalendar(handle: string, days = 7) {
   return buildCalendar(countSubmissions(await fetchSubmissions(handle)), days);
 }
