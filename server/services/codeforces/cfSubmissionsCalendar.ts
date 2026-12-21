@@ -1,6 +1,6 @@
-import type { CodeforcesSubmission } from "../../types";
-import { buildCalendar, safeDay } from "../../utils/dates";
-import { fetchSubmissions } from "./cfTotalAccepted";
+import type { CodeforcesSubmission } from "../../types.js";
+import { buildCalendar, safeDay } from "../../utils/dates.js";
+import { fetchSubmissions } from "./cfTotalAccepted.js";
 
 export function countSubmissions(rows: CodeforcesSubmission[]) {
   const counts: Record<string, number> = {};

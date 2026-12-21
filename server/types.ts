@@ -1,5 +1,13 @@
 export type Platform = "codeforces" | "leetcode" | "github";
 
+// export type AttendedContest = {
+//   platform : "codeforces" | "leetcode",
+//   contestId : string,
+//   contestName : string,
+//   startTime : number,
+//   endTime : number
+// }
+
 export type DateRange = {
   from: string;
   to: string;

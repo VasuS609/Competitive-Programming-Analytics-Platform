@@ -1,15 +1,18 @@
-import { safeDay } from "../utils/dates";
-import { contestQuestions } from "./leetcode/lcContestQuestions";
-import type { RecentSubmission } from "./leetcode/lcRecent";
-import { problemUrl } from "./codeforces/cfProblem";
-import { fetchJson } from "../utils/httpClient";
-import type { CodeforcesSubmission } from "../types";
-import { createTtlCache } from "../utils/ttlCache";
-const { fetchSubmissions } = require("./codeforces/cfTotalAccepted");
-const { fetchContestInfo, getLCStats } = require("./leetcode/lcService");
+import * as __esmImport0 from "./codeforces/cfTotalAccepted.js";
+import * as __esmImport1 from "./leetcode/lcService.js";
+import { safeDay } from "../utils/dates.js";
+import { contestQuestions } from "./leetcode/lcContestQuestions.js";
+import type { RecentSubmission } from "./leetcode/lcRecent.js";
+import { problemUrl } from "./codeforces/cfProblem.js";
+import { fetchJson } from "../utils/httpClient.js";
+import type { CodeforcesSubmission } from "../types.js";
+import { createTtlCache } from "../utils/ttlCache.js";
+const { fetchSubmissions } = __esmImport0;
+const { fetchContestInfo, getLCStats } = __esmImport1;
 
 type Candidate = { name: string; url: string; attempted: boolean; solved: boolean };
 type Contest = { id: string; name: string; date: string | null };
+
 type Result = {
   contests: Contest[];
   selected?: string;
@@ -20,23 +23,54 @@ type Result = {
   unverified?: boolean;
   contestScore?: { solved: number; total: number };
 };
+
+type Problem = {
+  id : string,
+  name : string,
+  index : string,
+  contestName : string,
+  url : string;
+  difficulty : number | string | null,
+  solvedAt ?: number
+}
+
+type UpsolvingData = {
+  queue: Problem[];
+  upsolved: Problem[];
+}
+
+type LCHistory = {
+  attended: boolean;
+  ranking: number;
+  problemsSolved: number;
+  totalProblems: number;
+  contest: { title: string; startTime: number };
+};
+
+type CFContest = { id: number; name: string; startTimeSeconds: number };
+
 const cache = createTtlCache<Result>({
   shouldCache: (result) => result.total != null || !result.contests.length,
 });
 
+
 export function queue(problems: Candidate[]) {
-  const missedProblems = problems.filter((problem) => problem.attempted && !problem.solved);
-  const lastAttempt = problems.reduce(
-    (last, problem, index) => (problem.attempted ? index : last),
-    -1,
-  );
-  // After the last attempt, continue from the beginning if needed.
-  const next = [...problems.slice(lastAttempt + 1), ...problems.slice(0, lastAttempt + 1)];
-  const nextProblems = next.filter((problem) => !problem.solved && !problem.attempted).slice(0, 2);
-  return [...missedProblems, ...nextProblems];
+  // const missedProblems = problems.filter((problem) => problem.attempted && !problem.solved);
+  // const lastAttempt = problems.reduce(
+  //   (last, problem, index) => (problem.attempted ? index : last),
+  //   -1,
+  // );
+  // // After the last attempt, continue from the beginning if needed.
+  // const next = [...problems.slice(lastAttempt + 1), ...problems.slice(0, lastAttempt + 1)];
+  // const nextProblems = next.filter((problem) => !problem.solved && !problem.attempted).slice(0, 2);
+  // return [...missedProblems, ...nextProblems];
+
+  const queue = [];
+  const upsolved = [];
+
+  for(const contest of attendedCont)
 }
 
-type CFContest = { id: number; name: string; startTimeSeconds: number };
 const calendar = createTtlCache<Map<string, CFContest>>({ ttlMs: 3600000, maxEntries: 1 });
 
 async function contestCalendar() {
@@ -57,14 +91,18 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
   }
 
   const names = attendedIds.size > 1 ? await contestCalendar().catch(() => null) : null;
+  
   const contests = [...attendedIds]
     .sort((a, b) => b - a)
     .map(id => {
       const info = names?.get(String(id));
       return { id: String(id), name: info?.name ?? "Contest " + id, date: safeDay(info?.startTimeSeconds) };
     });
+
   const contest = contests.find((row) => row.id === selected) ?? contests[0];
+
   if (!contest) return { contests, problems: [] };
+
   const standings = await fetchJson<{
     status: string;
     result: {
@@ -74,8 +112,10 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
   }>(`https://codeforces.com/api/contest.standings?contestId=${contest.id}`);
 
   if (standings.status !== "OK") throw new Error("Contest standings unavailable");
+
   contest.name = standings.result.contest.name;
   contest.date = safeDay(standings.result.contest.startTimeSeconds) ?? contest.date;
+
   if (standings.result.contest.phase !== "FINISHED")
     return {
       contests,
@@ -83,7 +123,9 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
       problems: [],
       note: "This contest is still in progress.",
     };
+
   const entries = submissions.filter((s) => String(s.problem?.contestId ?? s.contestId) === contest.id);
+  
   const problems = standings.result.problems.map(({ index, name }) => {
     const attempts = entries.filter((s) => s.problem?.index === index);
 
@@ -95,6 +137,7 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
     };
 
   });
+
   return {
     contests,
     selected: contest.id,
@@ -104,13 +147,6 @@ async function codeforces(handle: string, selected: string): Promise<Result> {
   };
 }
 
-type LCHistory = {
-  attended: boolean;
-  ranking: number;
-  problemsSolved: number;
-  totalProblems: number;
-  contest: { title: string; startTime: number };
-};
 
 async function leetcode(handle: string, selected: string): Promise<Result> {
   const info = await fetchContestInfo(handle);
