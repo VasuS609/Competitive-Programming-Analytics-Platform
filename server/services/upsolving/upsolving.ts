@@ -34,71 +34,84 @@ async function codeforces(handle: string){
   const queue : UpsolvingProblem[] = [];
   const upsolved : UpsolvedProblem[] = [];
   
-  
-  for(const contest of contests){
-    const problems = await fetchContestProblems(contest.id);
-    
-    const nextProblem = problems.find( problem => {
-      const key = problemKey({
-        contestId : contest.id,
-        problem : {index : problem.index}
+  const batchSize = 3;
+
+  for(let i = 0; i < contests.length; i+=batchSize){
+    const batch = contests.slice(i, i + batchSize);
+
+    const result = await Promise.all(
+      batch.map(async (contest) => {
+        const problems = await fetchContestProblems(contest.id);
+
+        return {contest, problems}
       })
+    )
 
-      return key != null && !accepted.has(key); //truly unsolved problem
-    });
-
-
-      if(nextProblem != null){
-
-        queue.push({
-          id : `${contest.id}-${nextProblem.index}`,
-          name : nextProblem.name,
-          index : nextProblem.index,
-          contestId : contest.id,
-          contestName : contest.name,
-          url : `https://codeforces.com/contest/${contest.id}/problem/${nextProblem.index}`,
-          difficulty : nextProblem.rating ?? null
-        })
-        
-      }
-
-      if(typeof contest.startTimeSeconds !== "number" || typeof contest.durationSeconds !== "number") continue;
-
-        //now moving to upsolving -- stattimesecdond + duration == contest end time
-      const endTime = contest.startTimeSeconds! + contest.durationSeconds;
-
-      for(const problem of problems){
-        
-        const key = problemKey ({
+    for(const {contest, problems} of result){
+           
+      const nextProblem = problems.find( problem => {
+        const key = problemKey({
           contestId : contest.id,
           problem : {index : problem.index}
         })
 
-        if(!key) continue;
+        return key != null && !accepted.has(key); //truly unsolved problem
+      });
 
-        const submission = accepted.get(key);
 
-        const solvedAt : number | undefined = submission?.creationTimeSeconds;
+        if(nextProblem != null){
 
-        if(solvedAt != null && solvedAt > endTime){
-          upsolved.push({
-          id : `${contest.id}-${problem.index}`,
-          name : problem.name,
-          index : problem.index,
-          contestId : contest.id,
-          contestName : contest.name,
-          url : `https://codeforces.com/contest/${contest.id}/problem/${problem.index}`,
-          difficulty : problem.rating ?? null,
-          solvedAt : solvedAt
-        })
+          queue.push({
+            id : `${contest.id}-${nextProblem.index}`,
+            name : nextProblem.name,
+            index : nextProblem.index,
+            contestId : contest.id,
+            contestName : contest.name,
+            url : `https://codeforces.com/contest/${contest.id}/problem/${nextProblem.index}`,
+            difficulty : nextProblem.rating ?? null
+          })
+          
         }
 
+        if(typeof contest.startTimeSeconds !== "number" || typeof contest.durationSeconds !== "number") continue;
+
+          //now moving to upsolving -- stattimesecdond + duration == contest end time
+        const endTime = contest.startTimeSeconds + contest.durationSeconds;
+
+        for(const problem of problems){
+          
+          const key = problemKey ({
+            contestId : contest.id,
+            problem : {index : problem.index}
+          })
+
+          if(!key) continue;
+
+          const submission = accepted.get(key);
+
+          const solvedAt : number | undefined = submission?.creationTimeSeconds;
+
+          if(solvedAt != null && solvedAt > endTime){
+            upsolved.push({
+            id : `${contest.id}-${problem.index}`,
+            name : problem.name,
+            index : problem.index,
+            contestId : contest.id,
+            contestName : contest.name,
+            url : `https://codeforces.com/contest/${contest.id}/problem/${problem.index}`,
+            difficulty : problem.rating ?? null,
+            solvedAt : solvedAt
+          })
+          }
+
       }
-      
-    };
+    }
+
+  }
 
     upsolved.sort((a, b) => b.solvedAt - a.solvedAt);
 
     return {queue, upsolved};
   }
-    
+
+export function invalidateUpsolving(_platform: string, _handle: string): void {}
