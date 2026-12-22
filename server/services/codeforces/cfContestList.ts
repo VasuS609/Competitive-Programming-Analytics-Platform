@@ -1,4 +1,5 @@
 import { fetchJson } from "../../utils/httpClient"
+import { createTtlCache } from "../../utils/ttlCache";
 
 type CodeforcesContest = {
     id : number,
@@ -56,13 +57,21 @@ type ContestProblemResponse =
     }
 
 export async function fetchContestProblems(constestId : number): Promise<ContestProblem[]>{
-    const url = `https://codeforces.com/api/contest.standings?contestId=${constestId}`;
 
-    const data = await fetchJson<ContestProblemResponse>(url);
+    const cache = createTtlCache<ContestProblem[]>({
+        ttlMs : 12 * 60 * 60 * 1000, //12 hrs
+        maxEntries : 1000,
+        shouldCache : (data) => data.length > 0
+    })
 
-    if(data.status === "FAILED"){
-        throw new Error(data.comment);
-    }
+    return cache.get(String(constestId), async () =>{
+        const url = `https://codeforces.com/api/contest.standings?contestId=${constestId}`;
+        const data = await fetchJson<ContestProblemResponse>(url);
 
-    return data.result.problems;
+        if(data.status === "FAILED"){
+            throw new Error(data.comment);
+        }
+        return data.result.problems;
+    })
+
 }
