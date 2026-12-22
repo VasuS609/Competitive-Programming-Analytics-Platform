@@ -97,6 +97,8 @@ async function codeforces(handle: string){
       
     };
 
+    upsolved.sort((a, b) => b.solvedAt - a.solvedAt);
+
     return {queue, upsolved};
   }
     
