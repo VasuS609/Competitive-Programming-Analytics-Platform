@@ -62,6 +62,8 @@ async function codeforces(handle: string){
         
       }
 
+      if(typeof contest.startTimeSeconds !== "number" || typeof contest.durationSeconds !== "number") continue;
+
         //now moving to upsolving -- stattimesecdond + duration == contest end time
       const endTime = contest.startTimeSeconds! + contest.durationSeconds;
 
