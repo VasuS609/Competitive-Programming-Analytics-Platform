@@ -36,4 +36,6 @@ async function getCFNotAcceptedActivity(handle: string, days = 7) {
   return Object.entries(byDate).map(([date, entry]) => ({ date, ...entry }));
 }
 
+
+
 module.exports = { getCFNotAcceptedSubmissions, getCFNotAcceptedActivity };

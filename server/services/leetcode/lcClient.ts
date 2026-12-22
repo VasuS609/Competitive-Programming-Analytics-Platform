@@ -7,7 +7,9 @@ type LCClient = {
   user_contest_info: (handle: string) => Promise<unknown>;
   graphql: (query: { query: string; variables: Record<string, unknown> }) => Promise<unknown>;
 };
+
 let clientPromise: Promise<LCClient> | undefined;
+
 function getLCClient(): Promise<LCClient> {
   if (!clientPromise) {
     fetcher.set(async (url: string, options: RequestInit) => {

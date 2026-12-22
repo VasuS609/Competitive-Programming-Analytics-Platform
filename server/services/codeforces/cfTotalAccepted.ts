@@ -28,6 +28,7 @@ export function fetchSubmissions(
           `user.status?handle=${encodeURIComponent(handle)}&from=${from}&count=${PAGE_SIZE}`,
           isCodeforcesSubmission,
         );
+
         const start = submissions.length;
 
         for (const row of rows) {
@@ -37,6 +38,7 @@ export function fetchSubmissions(
           }
           submissions.push(row);
         }
+        
         if (rows.length < PAGE_SIZE) break;
 
         if (submissions.length === start) {
@@ -56,8 +58,10 @@ export async function getCFAcceptedSubmissions(handle: string, days = 7, opts: R
 
   return (await fetchSubmissions(handle, opts))
     .filter((submission) => {
+
       const date = safeDay(submission.creationTimeSeconds);
       return submission.verdict === "OK" && submission.problem && date && dates.has(date);
+      
     })
     .map(toSubmission);
 }

@@ -33,17 +33,21 @@ function normalizeRatingHistory(history: unknown): Array<{ date: string; rating:
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-async function fetchContestInfo(handle: string): Promise<ContestInfo | undefined> {
+export async function fetchContestInfo(handle: string): Promise<ContestInfo | undefined> {
   try {
+    
     const response = await withLCClient((client) => client.user_contest_info(handle));
     return isRecord(response) ? (response as ContestInfo) : undefined;
+
   } catch (error) {
+
     console.warn("leetcode contest info unavailable for", handle, "-", errorDetails(error).message);
     return undefined;
+
   }
 }
 
-async function getCompleteUserData(handle: string): Promise<LeetCodeStats> {
+export async function getCompleteUserData(handle: string): Promise<LeetCodeStats> {
   const [user, contestInfo] = await Promise.all([
     withLCClient((client) => client.user(handle)),
     fetchContestInfo(handle),
@@ -57,6 +61,7 @@ async function getCompleteUserData(handle: string): Promise<LeetCodeStats> {
   const recentSubmissionList = Array.isArray(user.recentSubmissionList)
     ? (user.recentSubmissionList as RecentSubmission[])
     : null;
+    
   const contestRanking = contestInfo?.userContestRanking;
   const ratingValue = contestRanking?.rating;
   const ratingNumber = ratingValue == null || ratingValue === "" ? null : Number(ratingValue);
@@ -119,7 +124,7 @@ async function getCompleteUserData(handle: string): Promise<LeetCodeStats> {
   };
 }
 
-function getLCStats(handle: string, options?: RefreshOptions): Promise<LeetCodeStats> {
+export function getLCStats(handle: string, options?: RefreshOptions): Promise<LeetCodeStats> {
   return statsCache.get(
     handleKey(handle),
     () => getCompleteUserData(String(handle).trim()),
@@ -127,12 +132,10 @@ function getLCStats(handle: string, options?: RefreshOptions): Promise<LeetCodeS
   );
 }
 
-async function getLCRatingHistory(handle: string) {
+export async function getLCRatingHistory(handle: string) {
   const stats = await getLCStats(handle);
   if (!stats.availability.contest) {
     throw Object.assign(new Error("LeetCode contest history is unavailable"), { status: 502 });
   }
   return stats.ratingHistory;
 }
-
-module.exports = { getLCStats, getLCRatingHistory, fetchContestInfo };

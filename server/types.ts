@@ -82,16 +82,29 @@ export type GithubStats = {
 };
 
 
-export type ContestHistory = { attended: boolean; rating: number; contest?: { startTime?: number } };
+export type ContestHistory = { 
+  attended: boolean;
+  rating: number;
+  ranking ?: number; 
+  problemsSolved ?: number;
+  totalProblems ?:number;
+  contest?: { 
+    startTime?: number,
+    title ?: string
+  } 
+};
+
 export type ContestInfo = {
   userContestRanking?: { rating?: number | string; globalRanking?: number };
   userContestRankingHistory?: ContestHistory[];
 };
+
 export type MatchedUser = {
   submitStats?: { acSubmissionNum?: Array<{ difficulty: string; count: number }> };
   submissionCalendar?: unknown;
   profile?: { ranking?: number };
 };
+
 export type LeetCodeStats = {
   handle: string;
   totalSolved: number | null;
