@@ -107,7 +107,12 @@ export async function codeforces(handle: string){
 
     upsolved.sort((a, b) => b.solvedAt - a.solvedAt);
 
-    return {queue, upsolved};
+    return {
+        queue, 
+        upsolved,
+        failedContest,
+        isPartial : failedContest.length > 0
+    };
   }
 
 export function invalidateUpsolving(_platform: string, _handle: string): void {}
