@@ -3,10 +3,10 @@ import { fetchCFContestList, fetchContestProblems} from "../codeforces/cfContest
 import { getFirstSolves, problemKey } from "../codeforces/cfProblem";
 import { fetchSubmissions } from "../codeforces/cfTotalAccepted";
 
-import type { UpsolvedProblem, UpsolvingProblem } from "./upsolving";
+import type { UpsolvedProblem, UpsolvingProblem, UpsolvingResult} from "./upsolving";
 
+export async function codeforces(handle: string) : Promise<UpsolvingResult> {
 
-export async function codeforces(handle: string){
   const submissions = await fetchSubmissions(handle);
   const accepted = getFirstSolves(submissions); //accepted problems thorughout first solves
 
@@ -21,7 +21,7 @@ export async function codeforces(handle: string){
 
   const queue : UpsolvingProblem[] = [];
   const upsolved : UpsolvedProblem[] = [];
-  const failedContest : number[] = [];
+  const failedContests : number[] = [];
   
   const batchSize = 3;
 
@@ -39,7 +39,7 @@ export async function codeforces(handle: string){
     for(const [index, item] of result.entries()){
 
       if(item.status === "rejected"){
-        failedContest.push(batch[index].id);
+        failedContests.push(batch[index].id);
         continue;
       }
 
@@ -110,8 +110,8 @@ export async function codeforces(handle: string){
     return {
         queue, 
         upsolved,
-        failedContest,
-        isPartial : failedContest.length > 0
+        failedContests,
+        isPartial : failedContests.length > 0
     };
   }
 
