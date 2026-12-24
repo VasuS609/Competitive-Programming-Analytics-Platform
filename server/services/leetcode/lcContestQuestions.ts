@@ -55,10 +55,13 @@ async function publicQuestions(slug: string): Promise<ContestDetails | null> {
 }
 
 export async function contestQuestions(slug: string, handle: string, rank: number) {
+
   const details = await standings(slug, handle, rank).catch(() => null)
     ?? await publicQuestions(slug).catch(() => null);
+    
   if (!details?.questions.length || !details.questions.every(q =>
     typeof q.title === "string" && typeof q.titleSlug === "string" && /^[a-z0-9-]+$/.test(q.titleSlug)
   )) return null;
+  
   return details;
 }

@@ -17,6 +17,7 @@ export function createTtlCache<T>({
   ttlMs = 5 * 60 * 1000,
   maxEntries = 100,
   shouldCache = () => true
+  
 }: CacheOptions<T> = {}) {
 
   const values = new Map<string, CacheEntry<T>>();

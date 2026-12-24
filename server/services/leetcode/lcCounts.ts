@@ -3,7 +3,9 @@ import { isRecord } from "../../types";
 export function solvedCounts(stats: unknown) {
   const counts = new Map<string, number>();
   const rows = isRecord(stats) ? stats.acSubmissionNum : null;
+
   if (Array.isArray(rows)) {
+    
     for (const row of rows) {
       if (!isRecord(row) || typeof row.difficulty !== "string") continue;
       const raw = row.count;

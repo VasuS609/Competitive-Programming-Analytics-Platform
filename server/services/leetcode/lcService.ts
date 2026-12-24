@@ -14,6 +14,7 @@ const { leetcodeJourney } = require("../journey");
 
 
 const { handleKey } = require("../../utils/helpers");
+
 const statsCache = createTtlCache<LeetCodeStats>({
   shouldCache: (stats: LeetCodeStats) => Object.values(stats.availability).every(Boolean),
 });
@@ -71,16 +72,22 @@ export async function getCompleteUserData(handle: string): Promise<LeetCodeStats
   const recent = await fetchRecentAccepted(handle, recentSubmissionList);
   const global = solvedCounts(recent.globalStats);
   const counts = global.totalSolved === null ? solvedCounts(matchedUser.submitStats) : global;
+  
   syncSolvedProblems("leetcode", handle, recent.problems);
+  
   const problems: Array<{ id: string; difficulty: string | null }> = getSolvedProblems(
     "leetcode",
     handle,
   );
+  
   const difficulties = new Map<string, string | null>(
     problems.map(({ id, difficulty }) => [id, difficulty]),
   );
+  
   const recentSubmissions = recent.submissions;
+
   let calendarValue = matchedUser.submissionCalendar;
+  
   if (typeof calendarValue === "string") {
     try {
       calendarValue = JSON.parse(calendarValue);

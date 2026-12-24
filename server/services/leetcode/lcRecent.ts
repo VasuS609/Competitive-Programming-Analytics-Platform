@@ -68,37 +68,49 @@ export async function fetchRecentAccepted(
   let accepted: RecentSubmission[] = [];
 
   try {
+
     const res = await withLCClient((client) =>
       client.graphql({
         query: RECENT_AC_QUERY,
         variables: { username: handle, limit: 50 },
       }),
     );
+
     const data = isRecord(res) && isRecord(res.data) ? res.data : {};
+    
     if (isRecord(data.matchedUser)) globalStats = data.matchedUser.submitStatsGlobal;
     accepted = Array.isArray(data.recentAcSubmissionList)
       ? (data.recentAcSubmissionList as RecentSubmission[])
       : [];
-  } catch (error) {
-    console.warn(
+  
+    } catch (error) {
+  
+      console.warn(
       "leetcode recent AC list unavailable for",
       handle,
       "-",
       errorDetails(error).message,
+  
     );
   }
 
   // The accepted-only feed can reach further back than the mixed submission feed.
   const combined = [...(submissions ?? [])];
   const seen = new Set(
+
     combined.filter((row) => row.statusDisplay === "Accepted").map((row) => `${row.titleSlug}:${row.timestamp}`),
   );
+
+
   for (const row of accepted) {
+
     if (!row?.titleSlug) continue;
     const key = `${row.titleSlug}:${row.timestamp}`;
     if (seen.has(key)) continue;
     seen.add(key);
     combined.push({ ...row, statusDisplay: "Accepted" });
+
+
   }
   combined.sort((a, b) => Number(b.timestamp) - Number(a.timestamp));
 
@@ -107,7 +119,9 @@ export async function fetchRecentAccepted(
     { id: string; name: string; rating: null; url: string; solvedAt: string | null }
   >();
   for (const submission of combined) {
+
     if (submission.statusDisplay !== "Accepted") continue;
+    
     if (submission.titleSlug && !unique.has(submission.titleSlug)) {
       unique.set(submission.titleSlug, {
         id: submission.titleSlug,
@@ -117,6 +131,7 @@ export async function fetchRecentAccepted(
         url: `https://leetcode.com/problems/${submission.titleSlug}/`,
       });
     }
+
   }
   const problems = [...unique.values()];
   const difficulties = await fetchProblemDifficulties(problems.map(({ id }) => id));

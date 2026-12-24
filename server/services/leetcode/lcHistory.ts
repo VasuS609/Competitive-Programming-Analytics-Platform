@@ -25,17 +25,22 @@ async function calendars(handle: string, fields: string) {
 export async function leetcodeHistory(handle: string, today: string): Promise<History> {
   const stats = await getLCStats(handle);
   const counts = countLeetcodeSubmissions(stats.submissionCalendar);
+
   let dailySlug: string | undefined;
   let note: string | undefined;
   try {
     const data = await calendars(handle, "userCalendar { activeYears submissionCalendar }");
     dailySlug = data?.activeDailyCodingChallengeQuestion?.question?.titleSlug;
+
     const current = data?.matchedUser?.userCalendar;
+    
     if (!current?.activeYears) throw new Error("No annual history");
     Object.assign(counts, countLeetcodeSubmissions(current.submissionCalendar));
+    
     const years = current.activeYears.filter(year =>
       Number.isInteger(year) && year >= 2009 && year < Number(today.slice(0, 4)));
-    if (years.length) {
+    
+      if (years.length) {
       const fields = years.map(year => `y${year}: userCalendar(year: ${year}) { submissionCalendar }`);
       const archive = await calendars(handle, fields.join("\n"));
       for (const year of years) {

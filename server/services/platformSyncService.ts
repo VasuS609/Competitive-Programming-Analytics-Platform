@@ -1,5 +1,5 @@
 import { invalidateHistory } from "./metrics/history";
-import { invalidateUpsolving } from "./upsolving/upsolving";
+import { invalidateUpsolving } from "./upsolving";
 const { getPlatformService, getSupportedPlatforms } = require("./platformServices");
 import { isRecord } from "../types";
 

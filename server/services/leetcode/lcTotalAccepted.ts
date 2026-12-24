@@ -39,6 +39,7 @@ async function getLCAcceptedSubmissions(handle: string, days = 7) {
 async function getLCAcceptedActivity(handle: string, days = 7) {
   const rows = await getLCAcceptedSubmissions(handle, days);
   const daily: Record<string, { submissions: number; accepted: number; nonAccepted: number }> = {};
+  
   for (const row of rows) {
     if (!row.date) continue;
     const entry = daily[row.date] || { submissions: 0, accepted: 0, nonAccepted: 0 };

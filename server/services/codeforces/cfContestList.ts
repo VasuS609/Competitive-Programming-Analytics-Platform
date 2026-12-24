@@ -6,7 +6,7 @@ type CodeforcesContest = {
     name : string,
     phase : string,
     startTimeSeconds ?: number,
-    durationSeconds: number;
+    durationSeconds?: number;
 }
 
 type CodeforcesResponse = | {
@@ -55,34 +55,36 @@ type ContestProblem = {
     rating ?: number
 }
 
+type ContestDetails = {
+    contest: CodeforcesContest;
+    problems: ContestProblem[];
+};
+
 type ContestProblemResponse = 
     | {
         status : "OK";
-        result : {
-            problems : ContestProblem[];
-        }
+        result : ContestDetails;
     }
     | {
         status : "FAILED";
         comment : string;
     }
 
-export async function fetchContestProblems(constestId : number): Promise<ContestProblem[]>{
+const contestDetailsCache = createTtlCache<ContestDetails>({
+    ttlMs : 12 * 60 * 60 * 1000,
+    maxEntries : 1000,
+    shouldCache : (data) => data.problems.length > 0
+});
 
-    const cache = createTtlCache<ContestProblem[]>({
-        ttlMs : 12 * 60 * 60 * 1000, //12 hrs
-        maxEntries : 1000,
-        shouldCache : (data) => data.length > 0
-    })
-
-    return cache.get(String(constestId), async () =>{
-        const url = `https://codeforces.com/api/contest.standings?contestId=${constestId}`;
+export async function fetchContestDetails(contestId: number) {
+    return contestDetailsCache.get(String(contestId), async () => {
+        const url = `https://codeforces.com/api/contest.standings?contestId=${contestId}`;
         const data = await fetchJson<ContestProblemResponse>(url);
+        if (data.status === "FAILED") throw new Error(data.comment);
+        return data.result;
+    });
+}
 
-        if(data.status === "FAILED"){
-            throw new Error(data.comment);
-        }
-        return data.result.problems;
-    })
-
+export async function fetchContestProblems(contestId: number): Promise<ContestProblem[]> {
+    return (await fetchContestDetails(contestId)).problems;
 }

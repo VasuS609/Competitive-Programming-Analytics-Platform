@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { queue } = require("../services/upsolving/upsolving");
+const { queue } = require("../services/upsolving");
 const { syncSolvedProblems, getSolvedProblems } = require("../services/solvedProblemService");
 
 test("upsolving skips later accepts and adds two next unattempted questions", () => {
@@ -29,7 +29,7 @@ test("refresh orders first solves by provider timestamp even when imported toget
 });
 
 test("Codeforces standings use only the contest id and include practice solves", async t => {
-  const { getUpsolving } = require("../services/upsolving/upsolving");
+  const { getUpsolving } = require("../services/upsolving");
   t.mock.method(globalThis, "fetch", async url => {
     if (url.includes("user.status")) return Response.json({
       status: "OK",
@@ -54,7 +54,7 @@ test("Codeforces standings use only the contest id and include practice solves",
 
 test("LeetCode retains the recorded score when standings are unavailable", async t => {
   const { Credential, LeetCode } = require("leetcode-query");
-  const { getUpsolving } = require("../services/upsolving/upsolving");
+  const { getUpsolving } = require("../services/upsolving");
   t.mock.method(Credential.prototype, "init", async () => {});
   t.mock.method(LeetCode.prototype, "user_contest_info", async () => ({
     userContestRankingHistory: [{
@@ -91,7 +91,7 @@ function mockContest(t, recentSubmissionList = []) {
 }
 
 test("blocked standings show suggestions with a date, never a guessed solve count", async t => {
-  const { getUpsolving } = require("../services/upsolving/upsolving");
+  const { getUpsolving } = require("../services/upsolving");
   mockContest(t);
   const result = await getUpsolving("leetcode", "partial-history", "");
   assert.equal(result.selected, "weekly-contest-100");
@@ -105,7 +105,7 @@ test("blocked standings show suggestions with a date, never a guessed solve coun
 });
 
 test("recent accepts recover nonsequential contest solves and exclude later practice solves", async t => {
-  const { getUpsolving } = require("../services/upsolving/upsolving");
+  const { getUpsolving } = require("../services/upsolving");
   mockContest(t, ["one", "three", "four", "two"].map((titleSlug, i) => ({
     titleSlug, title: titleSlug, timestamp: i === 2 ? 1700010000 : 1700000200 + i,
     statusDisplay: i === 3 ? "Wrong Answer" : "Accepted",

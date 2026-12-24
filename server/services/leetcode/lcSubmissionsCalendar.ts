@@ -10,11 +10,17 @@ function countLeetcodeSubmissions(calendar: unknown): Record<string, number> {
   for (const [timestamp, value] of Object.entries(entries || {})) {
     const date = safeDay(Number(timestamp));
     const count = Number(value);
+    
     if (date && Number.isFinite(count) && count > 0) {
       counts[date] = (counts[date] || 0) + count;
     }
   }
 
+  for (const [date, count] of Object.entries(counts)) {
+    if (count === 0) {
+      delete counts[date];
+    }
+  }
 
   return counts;
 }
