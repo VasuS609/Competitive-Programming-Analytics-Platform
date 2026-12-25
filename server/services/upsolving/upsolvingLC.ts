@@ -33,6 +33,7 @@ export async function leetcode(handle: string, requestedContest = ""): Promise<U
       (error: unknown) => ({ error }),
     ),
   ]);
+  
   const history = contestInfo?.userContestRankingHistory;
   if (!Array.isArray(history)) {
     throw Object.assign(new Error("LeetCode contest history is unavailable"), { status: 502 });

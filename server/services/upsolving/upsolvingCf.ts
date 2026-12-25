@@ -32,8 +32,10 @@ export async function codeforces(handle: string, requestedContest = ""): Promise
   const selected = contests.some((contest) => contest.id === requestedContest)
     ? requestedContest
     : contests[0]?.id;
+
   const selectedId = Number(selected);
   const details = detailsById.get(selectedId);
+  
   if (!selected || !details) {
     return {
       contests,

@@ -26,13 +26,16 @@ const upsolvingCache = createTtlCache<UpsolvingResult>({
   shouldCache: (data) => !data.isPartial,
 });
 
-export function queue(problems: Array<UpsolvingProblem & { solved: boolean }>): UpsolvingProblem[] {
+export function queue(problems: 
+  Array<UpsolvingProblem & 
+  { solved: boolean }>): UpsolvingProblem[] {
   return problems.filter((problem) => !problem.solved).slice(0, 3);
 }
 
 export function getCFUpsolving(handle: string, contest = ""): Promise<UpsolvingResult> {
   const username = handle.trim().toLowerCase();
   const selected = contest.trim();
+
   return upsolvingCache.get(
     `codeforces:${username}:${selected}`,
     () => codeforces(username, selected),
@@ -42,6 +45,7 @@ export function getCFUpsolving(handle: string, contest = ""): Promise<UpsolvingR
 export function getLCUpsolving(handle: string, contest = ""): Promise<UpsolvingResult> {
   const username = handle.trim();
   const selected = contest.trim();
+
   return upsolvingCache.get(
     `leetcode:${username.toLowerCase()}:${selected}`,
     () => leetcode(username, selected),
@@ -50,17 +54,24 @@ export function getLCUpsolving(handle: string, contest = ""): Promise<UpsolvingR
 
 export function getUpsolving(platform: string, handle: string, contest = ""): Promise<UpsolvingResult> {
   const normalizedPlatform = platform.trim().toLowerCase();
+
   if (!handle.trim()) {
     throw Object.assign(new Error("A platform handle is required"), { status: 400 });
   }
+
+
   if (normalizedPlatform === "codeforces") return getCFUpsolving(handle, contest);
   if (normalizedPlatform === "leetcode") return getLCUpsolving(handle, contest);
+
+
   throw Object.assign(new Error(`Platform '${normalizedPlatform}' is not supported`), { status: 404 });
 }
 
 export function invalidateUpsolving(platform: string, handle: string): void {
   const normalizedPlatform = platform.trim().toLowerCase();
   const normalizedHandle = handle.trim().toLowerCase();
+
   if (!normalizedHandle) return;
+  
   upsolvingCache.invalidate((key) => key.startsWith(`${normalizedPlatform}:${normalizedHandle}:`));
 }
