@@ -81,3 +81,18 @@ function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : number | nul
 
   return value;
 }
+
+function activeDays(...series : MetricDay[][]) : Array<{date : string, active : Boolean | null}>{
+  const rows = series.map((days) => new Map(days.map((day) => [day.date,day.activeDay])));
+
+  const date = new Set(rows.flatMap((day) => [...day.keys()]));
+
+  return [...date].sort().map((date) => {
+    const flags = rows.map((days) => days.get(date))
+
+    const active = flags.includes(true) ? true : flags.every((flag) => flag === false) ? false : null;
+
+    return {date, active}
+  })
+
+}
