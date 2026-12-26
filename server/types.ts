@@ -1,18 +1,5 @@
 export type Platform = "codeforces" | "leetcode" | "github";
 
-// export type AttendedContest = {
-//   platform : "codeforces" | "leetcode",
-//   contestId : string,
-//   contestName : string,
-//   startTime : number,
-//   endTime : number
-// }
-
-export type DateRange = {
-  from: string;
-  to: string;
-};
-
 export type ErrorDetails = Error & {
   status?: number;
   retryAfter?: number;
@@ -34,7 +21,7 @@ export type CodeforcesProblem = {
 export type CodeforcesSubmission = {
   id?: number;
   creationTimeSeconds?: number;
-  verdict?: string;
+  verdict?: string
   problem?: CodeforcesProblem;
   contestId?: number;
   author?: { participantType?: string };
@@ -146,6 +133,11 @@ export type LeetCodeSubmission = {
   titleSlug?: string;
   title?: string;
   difficulty?: string | null;
+};
+
+export type DateRange = {
+  from: string;
+  to: string;
 };
 
 export type MetricCoverage = DateRange & {

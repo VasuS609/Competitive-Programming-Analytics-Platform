@@ -14,12 +14,8 @@ function ratingPoints(
   currentRating: number | null | undefined,
 ): number {
   if (
-    typeof problemRating !== "number" ||
-    !Number.isFinite(problemRating) ||
-    problemRating <= 0 ||
-    typeof currentRating !== "number" ||
-    !Number.isFinite(currentRating) ||
-    currentRating <= 0
+    typeof problemRating !== "number" || !Number.isFinite(problemRating) || problemRating <= 0 ||
+    typeof currentRating !== "number" || !Number.isFinite(currentRating) || currentRating <= 0
   )
     return cp.unratedPoints;
 
@@ -44,7 +40,9 @@ function ratingExtras(history: ContestHistory[] | null, from: string, to: string
   start.setUTCMonth(start.getUTCMonth() - calendar.ratingMonths + 1);
 
   const trendFrom = toUTCDateString(start);
+
   if (!trendFrom) return { contests: null, ratingTrend: null };
+  
   const months = new Map();
   const month = new Date(from.slice(0, 7) + "-01T00:00:00Z");
 

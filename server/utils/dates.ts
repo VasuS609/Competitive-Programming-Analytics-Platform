@@ -15,20 +15,24 @@ export function buildCalendar(counts: Record<string, number>, days = 7) {
   return getLastNDates(days).map(date => ({ date, count: counts[date] ?? 0 }));
 }
 
-export function toUTCDateString(value: unknown): string | null {
+export function toUTCDateString(value: unknown): string | null { 
   if (!(value instanceof Date) && typeof value !== "string" && typeof value !== "number") {
     return null;
   }
   // Reject impossible calendar days before Date silently rolls them into the next month.
   if (typeof value === "string") {
     const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/.exec(value);
+
     if (match) {
-      const [, year, month, day] = match.map(Number);
+      const [,year, month, day] = match.map(Number);
       const date = new Date(Date.UTC(year, month - 1, day));
+
       if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
       if (!value.includes("T")) return date.toISOString().slice(0, 10);
+
     }
   }
+
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
