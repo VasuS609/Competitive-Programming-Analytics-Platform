@@ -62,3 +62,22 @@ function weekly(daily : MetricDay[], coverage : MetricCoverage) : MetricWeek[] {
   return [...weeks.values()];
 }
 
+function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : number | null{
+  const end = monday(asOf);
+  const start = monday(shiftDay(asOf, -56)) //7days * 8weeks
+
+  const values = WeeklyRows.filter((row) => {
+    row.week <= start && row.week < end && row.complete && typeof row.points === "number" && Number.isFinite(row)
+  })
+  .map((row) => row.points as number )
+  .sort((a, b) => a - b);
+
+  if(values.length < calendar.minimunWeeks) return null;
+  const middle = Math.floor(values.length / 2);
+
+
+  let value = values[middle];
+  if(value %2 == 0) value += values[middle - 1];
+
+  return value;
+}
