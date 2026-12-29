@@ -1,14 +1,13 @@
 # Practice Tracker
 
-Your competitive programming practice, in one place. Track public activity across **Codeforces**, **LeetCode**, and **GitHub**—spot your progress, plan what’s next, and find contest problems to revisit.
+Set a daily practice goal, track your work across **Codeforces**, **LeetCode**, and **GitHub**, and pick a missed contest problem to solve next.
 
-## What’s inside
+## Plan a practice session
 
-- **Practice overview** — recent activity and profile stats at a glance.
-- **Progress** — daily goals, activity history, and rating trends.
-- **Your journey** — milestones across your connected profiles.
-- **Platform details** — ratings, solved problems, submissions, and public repositories.
-- **Upsolving** — revisit problems from Codeforces and LeetCode contests.
+1. **Home** (`/`) — Add one or more public handles and review recent activity.
+2. **Progress** (`/progress`) — Set today’s goals, compare activity with yesterday, and check your contest rating trends. Daily activity uses UTC.
+3. **Upsolving** (`/upsolving`) — Choose a problem you missed in a Codeforces or LeetCode contest and try it again.
+4. **Platform details** (`/detailed`) — Review solved problems, submissions, ratings, and public repositories by account.
 
 No account required. Your profile handles and daily plan are saved in your browser.
 
@@ -21,9 +20,13 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). The app starts the Next.js frontend and Express API together; the API listens on port `5000`.
+Open [localhost:5173](http://localhost:5173). The root install includes both the client and server. The development command starts Next.js and the Express API together. Check [localhost:5000/api/health](http://localhost:5000/api/health) to verify the API is running.
 
 Basic local use needs no credentials. Optional server and client settings are documented in [`server/.env.example`](./server/.env.example) and [`client/.env.example`](./client/.env.example).
+
+## Data and storage
+
+The dashboard uses public platform APIs. Recent submissions and GitHub push events may cover only part of your activity history. The server keeps API caches and observed solve history in memory, so they reset on restart. Your saved handles and daily plan stay in the browser you used to enter them.
 
 ## Deploy on Vercel
 
@@ -45,5 +48,3 @@ npm run typecheck
 npm run lint
 npm run build
 ```
-
-Activity comes from each platform’s public APIs, so coverage can vary. API caches and observed solve history are kept in memory and reset when the server restarts; your saved handles and daily plan remain in your browser.

@@ -8,8 +8,6 @@ import { safeDay } from "../../utils/dates";
 const { fetchSubmissions, getCFAcceptedActivity } = require("./cfTotalAccepted");
 const { handleKey, classifyVerdict } = require("../../utils/helpers");
 
-const { codeforcesJourney } = require("../journey");
-
 const statsCache = createTtlCache();
 
 type CFProfile = { handle: string; rank?: string; rating?: number };
@@ -77,7 +75,6 @@ async function fetchFromCF(handle: string, opts: RefreshOptions = {}) {
     problems,
     solveActivity: buildSolveActivity(firstSolves),
     weakTopics: analyzeWeakTopics(submissions),
-    journey: codeforcesJourney(submissions, firstSolves),
   };
 }
 

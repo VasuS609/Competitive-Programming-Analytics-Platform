@@ -10,8 +10,6 @@ import type { LeetCodeStats, ContestInfo, ContestHistory, MatchedUser } from "..
 const { getSolvedProblems, syncSolvedProblems } = require("../solvedProblemService");
 const { safeDay } = require("../../utils/dates");
 
-const { leetcodeJourney } = require("../journey");
-
 
 const { handleKey } = require("../../utils/helpers");
 
@@ -113,7 +111,6 @@ export async function getCompleteUserData(handle: string): Promise<LeetCodeStats
     rating,
     currentRating: rating,
     ratingHistory,
-    journey: leetcodeJourney(recentSubmissionList, submissionCalendar, ratingHistory),
     submissionCalendar,
     availability: {
       solved: counts.totalSolved !== null,

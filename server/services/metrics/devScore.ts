@@ -39,6 +39,7 @@ function devScore(
       const currentCount = day[type];
       const oldCount = typeof currentCount === "number" ? currentCount : 0;
       const newCount = oldCount + count;
+      if (!Number.isSafeInteger(newCount)) continue;
       day[type] = newCount;
       const credited =
         type === "commit"
@@ -55,7 +56,9 @@ function devScore(
     }
   } else {
     for (const date of eventDays) {
-      const day = days.get(date);
+      const validDate = toUTCDateString(date);
+      if (!validDate) continue;
+      const day = days.get(validDate);
       if (day) day.activeDay = true;
     }
   }
@@ -70,7 +73,15 @@ function devScore(
     ? [sourceCoverage.reason, scopeNote].filter(Boolean).join(" ")
     : sourceCoverage.reason ||
       "No GitHub token configured / public push activity is limited to 30 days and 300 events";
-  return { daily, weekly: weeks, coverage: { ...sourceCoverage, complete: false, reason } };
+  return {
+    daily,
+    weekly: weeks,
+    coverage: {
+      ...sourceCoverage,
+      complete: available ? pointsCoverage.complete : false,
+      reason,
+    },
+  };
 }
 
 module.exports = { devScore };

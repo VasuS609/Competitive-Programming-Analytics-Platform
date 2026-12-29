@@ -29,7 +29,7 @@ function dsaScore(submissions : LeetCodeSubmission[] | null, range : MetricCover
     const previous = first.get(submission.titleSlug);
 
     if(!previous || Number(previous.timestamp) > Number(submission.timestamp)){
-      first.set(previous.titleSlug, submission);
+      first.set(submission.titleSlug, submission);
     }
   }
 
@@ -53,7 +53,7 @@ function dsaScore(submissions : LeetCodeSubmission[] | null, range : MetricCover
     
     const points = known ? dsa[level] : dsa.unknown;
 
-    day.points = day.points ?? 0 + points;
+    day.points = (day.points ?? 0) + points;
     day.solved = (day.solved ?? 0) + 1;
   }
 

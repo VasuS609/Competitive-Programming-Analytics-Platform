@@ -28,7 +28,6 @@ export type CodeforcesSubmission = {
   programmingLanguage?: string;
 };
 
-
 export type GithubRepository = {
   id: number;
   name: string;
@@ -54,7 +53,6 @@ export type GithubProfile = {
 export type GithubEvent = { id?: string | number; created_at: string; type: string };
 export type PushHistory = { counts: Record<string, number>; from: string };
 export type GithubStats = {
-  journey: unknown[];
   username: string;
   handle: string;
   name: string;
@@ -67,7 +65,6 @@ export type GithubStats = {
   totalPushes: number;
   pushesByDay: Record<string, number>;
 };
-
 
 export type ContestHistory = { 
   attended: boolean;
@@ -105,7 +102,6 @@ export type LeetCodeStats = {
   rating: number | null;
   currentRating: number | null;
   ratingHistory: Array<{ date: string; rating: number }>;
-  journey: unknown[];
   submissionCalendar: Record<string, unknown> | null;
   availability: { solved: boolean; contest: boolean; calendar: boolean };
   problems: Array<{ id: string; difficulty: string | null; [key: string]: unknown }>;

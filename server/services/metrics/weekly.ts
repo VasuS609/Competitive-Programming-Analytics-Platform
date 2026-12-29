@@ -43,7 +43,7 @@ export function weekly(daily : MetricDay[], coverage : MetricCoverage) : MetricW
     const week = monday(day.date);
 
     const hasComplete = coverage.complete;
-    const mondayWithinRange = coverage.from;
+    const mondayWithinRange = week >= coverage.from;
     const sundayWithinWeek = shiftDay(week, 6) <= coverage.to
 
     if(!weeks.has(week)){ weeks.set(week, {
@@ -67,12 +67,12 @@ export function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : numbe
   const start = monday(shiftDay(asOf, -56)) //7days * 8weeks
 
   const values = WeeklyRows.filter((row) => {
-    row.week >= start && row.week < end && row.complete && typeof row.points === "number" && Number.isFinite(row.points)
+    return row.week >= start && row.week < end && row.complete && typeof row.points === "number" && Number.isFinite(row.points)
   })
   .map((row) => row.points as number )
   .sort((a, b) => a - b);
 
-  if(values.length < calendar.minimunWeeks) return null;
+  if(values.length < calendar.minimumWeeks) return null;
   const middle = Math.floor(values.length / 2);
 
   if(values.length %2 == 0) return (values[middle - 1] + values[middle]) / 2;
@@ -80,7 +80,7 @@ export function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : numbe
   return values[middle];
 }
 
-export function activeDays(...series : MetricDay[][]) : Array<{date : string, active : Boolean | null}>{
+export function activeDays(...series : MetricDay[][]) : Array<{date : string, activeDay : boolean | null}>{
   const rows = series.map((days) => new Map(days.map((day) => [day.date,day.activeDay])));
 
   const date = new Set(rows.flatMap((day) => [...day.keys()]));
@@ -90,7 +90,7 @@ export function activeDays(...series : MetricDay[][]) : Array<{date : string, ac
 
     const active = flags.includes(true) ? true : flags.every((flag) => flag === false) ? false : null;
 
-    return {date, active}
+    return {date, activeDay: active}
   })
 
 } 

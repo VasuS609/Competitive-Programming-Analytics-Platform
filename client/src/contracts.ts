@@ -25,7 +25,6 @@ export type Problem = {
   stars?: number;
   solvedAt?: string | null;
 };
-export type Milestone = { id: string; date: string; title: string; detail: string };
 export type ProfileStats = {
   platform: PlatformId;
   username?: string;
@@ -46,7 +45,6 @@ export type ProfileStats = {
   following?: number;
   problems?: Problem[];
   repositories?: Problem[];
-  journey?: Milestone[];
   availability?: Record<string, boolean>;
 };
 
