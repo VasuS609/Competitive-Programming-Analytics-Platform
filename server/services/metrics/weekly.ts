@@ -2,7 +2,7 @@ import { MetricDay, MetricCoverage, MetricWeek } from "../../types";
 import { toUTCDateString } from "../../utils/dates";
 const {calendar} = require("./config")
 
-function shiftDay(day: string, days : number) : string{
+export function shiftDay(day: string, days : number) : string{
   const date = new Date(day + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + days);
 
@@ -13,13 +13,13 @@ function shiftDay(day: string, days : number) : string{
 }
 
 
-function monday(day: string) : string{
+export function monday(day: string) : string{
   const weekday = new Date(day + "T00:00:00Z").getUTCDay();
   
   return shiftDay(day, -((weekday + calendar.daysPerWeek - 1 ) % calendar.daysPerWeek));
 }
 
-function calendarDays({from, to, complete} : MetricCoverage) : Map<string, MetricDay>{
+export function calendarDays({from, to, complete} : MetricCoverage) : Map<string, MetricDay>{
   if(!from || !to || toUTCDateString(from) !== from || toUTCDateString(to) !== to || from > to){
     throw RangeError("Invalid Range passed");
   }
@@ -36,7 +36,7 @@ function calendarDays({from, to, complete} : MetricCoverage) : Map<string, Metri
   return days;
 }
 
-function weekly(daily : MetricDay[], coverage : MetricCoverage) : MetricWeek[] {
+export function weekly(daily : MetricDay[], coverage : MetricCoverage) : MetricWeek[] {
   const weeks = new Map();
 
   for(const day of daily){
@@ -62,12 +62,12 @@ function weekly(daily : MetricDay[], coverage : MetricCoverage) : MetricWeek[] {
   return [...weeks.values()];
 }
 
-function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : number | null{
+export function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : number | null{
   const end = monday(asOf);
   const start = monday(shiftDay(asOf, -56)) //7days * 8weeks
 
   const values = WeeklyRows.filter((row) => {
-    row.week <= start && row.week < end && row.complete && typeof row.points === "number" && Number.isFinite(row)
+    row.week >= start && row.week < end && row.complete && typeof row.points === "number" && Number.isFinite(row.points)
   })
   .map((row) => row.points as number )
   .sort((a, b) => a - b);
@@ -75,14 +75,12 @@ function baselineMedian(WeeklyRows : MetricWeek[], asOf : string) : number | nul
   if(values.length < calendar.minimunWeeks) return null;
   const middle = Math.floor(values.length / 2);
 
+  if(values.length %2 == 0) return (values[middle - 1] + values[middle]) / 2;
 
-  let value = values[middle];
-  if(value %2 == 0) value += values[middle - 1];
-
-  return value;
+  return values[middle];
 }
 
-function activeDays(...series : MetricDay[][]) : Array<{date : string, active : Boolean | null}>{
+export function activeDays(...series : MetricDay[][]) : Array<{date : string, active : Boolean | null}>{
   const rows = series.map((days) => new Map(days.map((day) => [day.date,day.activeDay])));
 
   const date = new Set(rows.flatMap((day) => [...day.keys()]));
@@ -95,4 +93,4 @@ function activeDays(...series : MetricDay[][]) : Array<{date : string, active : 
     return {date, active}
   })
 
-}
+} 

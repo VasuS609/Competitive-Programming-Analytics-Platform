@@ -27,9 +27,11 @@ function countLeetcodeSubmissions(calendar: unknown): Record<string, number> {
 
 async function getLeetcodeSubmissionCalendar(handle: string, days = 7) {
   const { submissionCalendar } = await getLCStats(handle);
+
   if (submissionCalendar == null) {
     throw Object.assign(new Error("LeetCode submission history is unavailable"), { status: 502 });
   }
+  
   return buildCalendar(countLeetcodeSubmissions(submissionCalendar), days);
 }
 
