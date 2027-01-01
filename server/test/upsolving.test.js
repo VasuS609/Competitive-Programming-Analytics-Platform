@@ -31,6 +31,7 @@ test("refresh orders first solves by provider timestamp even when imported toget
 test("Codeforces standings use only the contest id and include practice solves", async t => {
   const { getUpsolving } = require("../services/upsolving");
   t.mock.method(globalThis, "fetch", async url => {
+    if (url.includes("user.rating")) return Response.json({ status: "OK", result: [] });
     if (url.includes("user.status")) return Response.json({
       status: "OK",
       result: [

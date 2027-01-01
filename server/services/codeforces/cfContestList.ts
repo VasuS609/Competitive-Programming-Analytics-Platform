@@ -52,7 +52,8 @@ type ContestProblem = {
     contestId ?: number;
     index : string;
     name : string;
-    rating ?: number
+    rating ?: number;
+    tags ?: string[];
 }
 
 type ContestDetails = {

@@ -1,5 +1,5 @@
 import { LeetCodeSubmission, MetricCoverage } from "../../types";
-import { safeDate } from "../../utils/dates";
+import { safeDay } from "../../utils/dates";
 import {calendarDays, weekly} from "./weekly"
 const { dsa } = require("./config");
 
@@ -17,7 +17,7 @@ function dsaScore(submissions : LeetCodeSubmission[] | null, range : MetricCover
   const first = new Map();
 
   for(const submission of submissions ?? []){
-    const date = safeDate(submission.timestamp);
+    const date = safeDay(submission.timestamp);
 
     if(!date) continue;
     const day = days.get(date);
@@ -37,7 +37,7 @@ function dsaScore(submissions : LeetCodeSubmission[] | null, range : MetricCover
 
 
   for(const solves of first.values()){
-    const date = safeDate(solves.timestamp);
+    const date = safeDay(solves.timestamp);
 
     if(!date) continue;
 
@@ -71,6 +71,7 @@ function dsaScore(submissions : LeetCodeSubmission[] | null, range : MetricCover
     weekly: weekly(daily, coverage),
     coverage,
     unknownDifficulties,
+    unknownDifficulty: missing ? null : unknownDifficulties,
   }
 }
 

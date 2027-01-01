@@ -30,7 +30,7 @@ export function calendarDays({from, to, complete} : MetricCoverage) : Map<string
     days.set(date, {
       date,
       points : complete ? 0 : null,
-      activeDays : complete ? false : null
+      activeDay : complete ? false : null
     })
   }
   return days;

@@ -6,12 +6,18 @@ export type UpsolvingProblem = {
   name: string;
   url: string;
   attempted: boolean;
+  rating?: number | null;
+  tags?: string[];
+  wrongAttempts?: number;
+  lastVerdict?: string | null;
 };
 
 export type UpsolvingResult = {
   contests: Array<{ id: string; name: string; date: string | null }>;
   selected?: string;
   problems: UpsolvingProblem[];
+  currentRating?: number | null;
+  recommendedProblem?: UpsolvingProblem | null;
   solved?: number;
   total?: number;
   note?: string;
